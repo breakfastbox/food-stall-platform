@@ -3381,7 +3381,7 @@ async function loadDailyReport() {
 
     const { data: orders, error: ordersError } = await supabaseClient
       .from("orders")
-      .select("id, total_amount, subtotal, payment_status, payment_method, order_status, order_source, created_at, stock_deducted_at")
+      .select("id, token_number, total_amount, subtotal, payment_status, payment_method, order_status, order_source, created_at, stock_deducted_at")
       .eq("stall_id", stall.id)
       .gte("created_at", reportStartDate.toISOString())
       .lt("created_at", reportEndDate.toISOString());
@@ -3564,6 +3564,19 @@ async function loadDailyReport() {
       }    }
 
     const estimatedProfit = paidSales - ingredientCost - businessExpenses;
+
+    window.currentReportExport = {
+      stallName: stall.name,
+      periodLabel: sessionReport ? "Daily stall session" : periodLabel,
+      range: reportStartDate.toLocaleString("en-IN") + " to " + reportEndDate.toLocaleString("en-IN"),
+      fileDate: selectedDate,
+      totalOrders: validOrders.length, ownerOrders: ownerOrderCount, paidSales,
+      cashTotal: paymentBreakdown.cash.total, cashPaid: paymentBreakdown.cash.paid, cashPending: paymentBreakdown.cash.pending,
+      upiTotal: paymentBreakdown.online.total, upiPaid: paymentBreakdown.online.paid, upiPending: paymentBreakdown.online.pending,
+      pendingPayments, businessExpenses, ingredientCost, estimatedProfit,
+      orders: validOrders
+    };
+
     const formatRupees = amount => "₹" + amount.toLocaleString("en-IN", {
       minimumFractionDigits: 2, maximumFractionDigits: 2
     });
@@ -3608,6 +3621,43 @@ async function loadDailyReport() {
     if (button) button.disabled = false;
   }
 }
+
+window.downloadReportExcel = function downloadReportExcel() {
+  const report = window.currentReportExport;
+  const choice = document.getElementById("reportExportType")?.value || "both";
+  const message = document.getElementById("reportMessage");
+  if (!report) { if (message) message.textContent = "Please load a report before downloading."; return; }
+  if (typeof XLSX === "undefined") { if (message) message.textContent = "Excel export library did not load. Refresh the page and try again."; return; }
+  const workbook = XLSX.utils.book_new();
+  if (choice === "summary" || choice === "both") {
+    const rows = [
+      ["Stall", report.stallName], ["Report period", report.periodLabel], ["Date range", report.range],
+      ["Total orders", report.totalOrders], ["Stall owner orders", report.ownerOrders],
+      ["Paid sales (₹)", report.paidSales], ["Cash total (₹)", report.cashTotal],
+      ["Cash received (₹)", report.cashPaid], ["Cash pending (₹)", report.cashPending],
+      ["UPI total (₹)", report.upiTotal], ["UPI received (₹)", report.upiPaid],
+      ["UPI pending (₹)", report.upiPending], ["Pending payments (₹)", report.pendingPayments],
+      ["Business expenses (₹)", report.businessExpenses], ["Estimated stock cost (₹)", report.ingredientCost],
+      ["Estimated profit (₹)", report.estimatedProfit]
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), "Summary");
+  }
+  if (choice === "details" || choice === "both") {
+    const rows = [["Token", "Order date/time", "Order source", "Order status", "Payment status", "Payment method", "Amount (₹)"]];
+    report.orders.forEach(order => rows.push([
+      order.token_number ?? "",
+      order.created_at ? new Date(order.created_at).toLocaleString("en-IN") : "",
+      order.order_source ?? "", order.order_status ?? "", order.payment_status ?? "",
+      order.payment_method === "upi_manual" ? "UPI" : (order.payment_method ?? "Cash"),
+      Number(order.total_amount ?? order.subtotal ?? 0)
+    ]));
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), "Detailed Orders");
+  }
+  const safeName = (report.stallName || "Stall").replace(/[^a-z0-9_-]+/gi, "_");
+  XLSX.writeFile(workbook, safeName + "_Report_" + report.fileDate + ".xlsx");
+  if (message) message.textContent = "Excel report downloaded.";
+};
+
 // Initialize the report page only when reports.html is open.
 if (window.location.pathname.endsWith("reports.html")) {
   const reportDateInput = document.getElementById("reportDate");
