@@ -301,7 +301,7 @@ async function restoreOrderSoundAlerts(stallId) {
   if (!stallId || orderSoundRestoreAttemptedForStall === stallId) return;
   orderSoundRestoreAttemptedForStall = stallId;
 
-  const saved = sessionStorage.getItem("foodStallOrderSoundEnabled:" + stallId) === "1";
+  const saved = localStorage.getItem("foodStallOrderSoundEnabled:" + stallId) === "1";
   if (!saved) return;
 
   const button = document.getElementById("enableOrderSoundButton");
@@ -359,7 +359,7 @@ async function enableOrderSoundAlerts() {
 
     orderSoundAlertsEnabled = true;
     if (currentStallId) {
-      sessionStorage.setItem("foodStallOrderSoundEnabled:" + currentStallId, "1");
+      localStorage.setItem("foodStallOrderSoundEnabled:" + currentStallId, "1");
     }
     if (button) {
       button.textContent = "Loud Voice Alerts Enabled";
@@ -559,7 +559,7 @@ async function logoutStallOwner() {
   }
 
   if (currentStallId) {
-    sessionStorage.removeItem("foodStallOrderSoundEnabled:" + currentStallId);
+    localStorage.removeItem("foodStallOrderSoundEnabled:" + currentStallId);
   }
   // Fully stop sound/voice alerts on logout; never carry the active audio session forward.
   orderSoundAlertsEnabled = false;
