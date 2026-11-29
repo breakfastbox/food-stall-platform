@@ -3567,9 +3567,12 @@ async function loadDailyReport() {
 
     window.currentReportExport = {
       stallName: stall.name,
+      period: period,
       periodLabel: sessionReport ? "Daily stall session" : periodLabel,
       range: reportStartDate.toLocaleString("en-IN") + " to " + reportEndDate.toLocaleString("en-IN"),
       fileDate: selectedDate,
+      startDate: toDateInput(reportStartDate),
+      endDate: toDateInput(new Date(reportEndDate.getTime() - 86400000)),
       totalOrders: validOrders.length, ownerOrders: ownerOrderCount, paidSales,
       cashTotal: paymentBreakdown.cash.total, cashPaid: paymentBreakdown.cash.paid, cashPending: paymentBreakdown.cash.pending,
       upiTotal: paymentBreakdown.online.total, upiPaid: paymentBreakdown.online.paid, upiPending: paymentBreakdown.online.pending,
@@ -3641,6 +3644,37 @@ window.downloadReportExcel = function downloadReportExcel() {
       ["Estimated profit (₹)", report.estimatedProfit]
     ];
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), "Summary");
+
+    if (report.period === "weekly" || report.period === "monthly") {
+      const byDate = new Map();
+      const cursor = new Date(report.startDate + "T12:00:00");
+      const last = new Date(report.endDate + "T12:00:00");
+      while (cursor <= last) {
+        const key = cursor.getFullYear() + "-" + String(cursor.getMonth() + 1).padStart(2, "0") + "-" + String(cursor.getDate()).padStart(2, "0");
+        byDate.set(key, { date: key, orders: 0, paid: 0, pending: 0, cashPaid: 0, cashPending: 0, upiPaid: 0, upiPending: 0 });
+        cursor.setDate(cursor.getDate() + 1);
+      }
+      (report.orders || []).forEach(order => {
+        const date = new Date(order.created_at);
+        const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+        const day = byDate.get(key);
+        if (!day) return;
+        const amount = Number(order.total_amount ?? order.subtotal ?? 0);
+        const isPaid = order.payment_status === "paid";
+        const isPending = order.payment_status === "pending";
+        const isUpi = order.payment_method === "upi_manual";
+        day.orders += 1;
+        if (isPaid) day.paid += amount;
+        if (isPending) day.pending += amount;
+        if (isUpi && isPaid) day.upiPaid += amount;
+        if (isUpi && isPending) day.upiPending += amount;
+        if (!isUpi && isPaid) day.cashPaid += amount;
+        if (!isUpi && isPending) day.cashPending += amount;
+      });
+      const dailyRows = [["Date", "Orders", "Paid sales (₹)", "Pending payments (₹)", "Cash received (₹)", "Cash pending (₹)", "UPI received (₹)", "UPI pending (₹)"]];
+      byDate.forEach(day => dailyRows.push([day.date, day.orders, day.paid, day.pending, day.cashPaid, day.cashPending, day.upiPaid, day.upiPending]));
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(dailyRows), "Date-wise");
+    }
   }
   if (choice === "details" || choice === "both") {
     const rows = [["Token", "Order date/time", "Order source", "Order status", "Payment status", "Payment method", "Amount (₹)"]];
