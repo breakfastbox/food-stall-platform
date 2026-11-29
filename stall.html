@@ -589,8 +589,8 @@ function generateStallOrderQr(){
   orderLink.hidden=false;
   result.innerHTML="";
   new QRCode(result,{text:orderUrl.toString(),width:300,height:300,colorDark:"#111111",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
-  message.textContent="Your printable customer-ordering QR is ready.";
-  download.hidden=false;
+  message.textContent="Preparing your printable customer-ordering PDF...";
+  download.hidden=true;
   download.textContent="Download Print-Ready QR PDF";
   setTimeout(()=>{
     try {
@@ -622,7 +622,7 @@ function generateStallOrderQr(){
       pdf.addImage(qrData,"PNG",qrX,qrY,qrSize,qrSize,undefined,"FAST");
       const footerY=qrY+qrSize+18;
       pdf.setTextColor(31,45,43);pdf.setFont("helvetica","bold");pdf.setFontSize(13);
-      pdf.text("Browse the menu • Place your order",105,footerY,{align:"center"});
+      pdf.text("Browse the menu - Place your order",105,footerY,{align:"center"});
       pdf.setTextColor(105,112,108);pdf.setFont("helvetica","normal");pdf.setFontSize(9);
       pdf.text("No app installation needed",105,footerY+9,{align:"center"});
       pdf.setDrawColor(225,229,226);pdf.line(42,footerY+17,168,footerY+17);
@@ -630,6 +630,7 @@ function generateStallOrderQr(){
       pdf.text("Thank you for ordering with us",105,footerY+25,{align:"center"});
       download.href=pdf.output("datauristring");
       download.download=safeName+"-order-qr.pdf";
+      download.hidden=false;
       message.textContent="PDF ready. Download it and print for your counter or tables.";
     } catch(error) {
       console.error("Could not create stall QR PDF:",error);
