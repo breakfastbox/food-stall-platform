@@ -3569,7 +3569,7 @@ async function loadDailyReport() {
       stallName: stall.name,
       period: period,
       periodLabel: sessionReport ? "Daily stall session" : periodLabel,
-      range: formatDate(reportStartDate) + " to " + formatDate(new Date(reportEndDate.getTime() - 86400000)),
+      range: period === "daily" ? (reportStartDate.toLocaleString("en-IN") + " to " + reportEndDate.toLocaleString("en-IN")) : (formatDate(reportStartDate) + " to " + formatDate(new Date(reportEndDate.getTime() - 86400000))),
       fileDate: selectedDate,
       startDate: toDateInput(reportStartDate),
       endDate: toDateInput(new Date(reportEndDate.getTime() - 86400000)),
