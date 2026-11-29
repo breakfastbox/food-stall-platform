@@ -3569,7 +3569,7 @@ async function loadDailyReport() {
       stallName: stall.name,
       period: period,
       periodLabel: sessionReport ? "Daily stall session" : periodLabel,
-      range: reportStartDate.toLocaleString("en-IN") + " to " + reportEndDate.toLocaleString("en-IN"),
+      range: formatDate(reportStartDate) + " to " + formatDate(new Date(reportEndDate.getTime() - 86400000)),
       fileDate: selectedDate,
       startDate: toDateInput(reportStartDate),
       endDate: toDateInput(new Date(reportEndDate.getTime() - 86400000)),
@@ -3643,7 +3643,10 @@ window.downloadReportExcel = function downloadReportExcel() {
       ["Business expenses (₹)", report.businessExpenses], ["Estimated stock cost (₹)", report.ingredientCost],
       ["Estimated profit (₹)", report.estimatedProfit]
     ];
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), "Summary");
+    const summarySheet = XLSX.utils.aoa_to_sheet(rows);
+    summarySheet["!cols"] = [{ wch: 30 }, { wch: 28 }];
+    summarySheet["!autofilter"] = { ref: "A1:B" + rows.length };
+    XLSX.utils.book_append_sheet(workbook, summarySheet, "Summary");
 
     if (report.period === "weekly" || report.period === "monthly") {
       const byDate = new Map();
@@ -3673,7 +3676,11 @@ window.downloadReportExcel = function downloadReportExcel() {
       });
       const dailyRows = [["Date", "Orders", "Paid sales (₹)", "Pending payments (₹)", "Cash received (₹)", "Cash pending (₹)", "UPI received (₹)", "UPI pending (₹)"]];
       byDate.forEach(day => dailyRows.push([day.date, day.orders, day.paid, day.pending, day.cashPaid, day.cashPending, day.upiPaid, day.upiPending]));
-      XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(dailyRows), "Date-wise");
+      const dateWiseSheet = XLSX.utils.aoa_to_sheet(dailyRows);
+      dateWiseSheet["!cols"] = [{ wch: 14 }, { wch: 12 }, { wch: 18 }, { wch: 22 }, { wch: 20 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
+      dateWiseSheet["!autofilter"] = { ref: "A1:H" + dailyRows.length };
+      dateWiseSheet["!freeze"] = { xSplit: 0, ySplit: 1 };
+      XLSX.utils.book_append_sheet(workbook, dateWiseSheet, "Date-wise");
     }
   }
   if (choice === "details" || choice === "both") {
@@ -3685,7 +3692,11 @@ window.downloadReportExcel = function downloadReportExcel() {
       order.payment_method === "upi_manual" ? "UPI" : (order.payment_method ?? "Cash"),
       Number(order.total_amount ?? order.subtotal ?? 0)
     ]));
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), "Detailed Orders");
+    const detailSheet = XLSX.utils.aoa_to_sheet(rows);
+    detailSheet["!cols"] = [{ wch: 12 }, { wch: 22 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 16 }];
+    detailSheet["!autofilter"] = { ref: "A1:G" + rows.length };
+    detailSheet["!freeze"] = { xSplit: 0, ySplit: 1 };
+    XLSX.utils.book_append_sheet(workbook, detailSheet, "Detailed Orders");
   }
   const safeName = (report.stallName || "Stall").replace(/[^a-z0-9_-]+/gi, "_");
   XLSX.writeFile(workbook, safeName + "_Report_" + report.fileDate + ".xlsx");
