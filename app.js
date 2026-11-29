@@ -2043,7 +2043,8 @@ async function loadOrders(options = {}) {
     const lowStockDiagnostic = document.getElementById("lowStockDiagnostic");
     if (lowStockDiagnostic) lowStockDiagnostic.textContent = "Order page connected to stall " + assignedStall.name + "; starting stock check…";
     await refreshOrderPageLowStockAlert(assignedStall.id);
-    await restoreOrderSoundAlerts(assignedStall.id);
+    // Audio resume may wait for a user gesture; never block initial order loading on it.
+    restoreOrderSoundAlerts(assignedStall.id).catch(error => console.warn("Sound restore skipped:", error));
     const heading = document.querySelector(".container > p.muted");
     if (heading) heading.textContent = assignedStall.name + " — manage customer orders";
 
