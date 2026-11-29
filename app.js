@@ -1640,6 +1640,27 @@ async function refreshOrderPageLowStockAlert(stallId) {
 }
 
 
+function getOrderReceiptText(orderId) {
+  const card = document.querySelector('[data-order-id="' + CSS.escape(orderId) + '"]');
+  return card ? card.innerText.trim() : "";
+}
+
+function printOrderReceipt(orderId) {
+  const text = getOrderReceiptText(orderId);
+  if (!text) return alert("Receipt details are not available. Please refresh orders.");
+  const popup = window.open("", "_blank", "width=520,height=700");
+  if (!popup) return alert("Please allow pop-ups to print the receipt.");
+  const safeText = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  popup.document.write('<!doctype html><html><head><title>Order Receipt</title><style>body{font:16px Arial,sans-serif;padding:24px;color:#222}pre{white-space:pre-wrap;font:inherit;line-height:1.6}h1{font-size:22px;text-align:center}@media print{button{display:none}}</style></head><body><h1>ORDER RECEIPT</h1><pre>' + safeText + '</pre><button onclick="window.print()">Print / Save as PDF</button></body></html>');
+  popup.document.close();
+}
+
+function shareOrderReceipt(orderId) {
+  const text = getOrderReceiptText(orderId);
+  if (!text) return alert("Receipt details are not available. Please refresh orders.");
+  window.open("https://wa.me/?text=" + encodeURIComponent("Order receipt\\n" + text), "_blank", "noopener");
+}
+
 async function loadOrders() {
   if (window.foodStallOrdersLoadInProgress) return;
 
@@ -2206,6 +2227,10 @@ async function loadOrders(options = {}) {
               ? new Date(order.created_at).toLocaleString()
               : "Unknown"
           )}</p>
+          <div class="order-quick-actions">
+            <button class="quick-action primary" onclick="printOrderReceipt(&quot;${escapeHtml(order.id)}&quot;)">Print Receipt</button>
+            <button class="quick-action primary" onclick="shareOrderReceipt(&quot;${escapeHtml(order.id)}&quot;)">Share Receipt on WhatsApp</button>
+          </div>
 
           <details class="order-more-controls">
             <summary>More options</summary>
