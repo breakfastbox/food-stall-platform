@@ -47,6 +47,18 @@
         </label>
       </div>
       <p id="reportRange" class="report-range"></p>
+      <div class="report-filters">
+        <label>
+          Excel export
+          <select id="reportExportType">
+            <option value="both">Summary and detailed orders</option>
+            <option value="summary">Summary only</option>
+            <option value="details">Detailed orders only</option>
+          </select>
+        </label>
+        <div><button type="button" id="downloadExcelButton" onclick="downloadReportExcel()">Download Excel</button></div>
+      </div>
+
       <button type="button" id="loadReportButton" onclick="loadDailyReport()">View Report</button>
       <p id="reportMessage" class="report-message" role="status"></p>
     </section>
@@ -116,6 +128,7 @@
     </section>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js?v=payment-confirmed-cash-upi-20261124"></script>
 </body>
