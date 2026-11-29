@@ -1655,10 +1655,14 @@ function printOrderReceipt(orderId) {
   popup.document.close();
 }
 
-function shareOrderReceipt(orderId) {
+function shareOrderReceipt(orderId, phone) {
   const text = getOrderReceiptText(orderId);
   if (!text) return alert("Receipt details are not available. Please refresh orders.");
-  window.open("https://wa.me/?text=" + encodeURIComponent("Order receipt\\n" + text), "_blank", "noopener");
+  let digits = String(phone || "").replace(/\D/g, "");
+  if (digits.startsWith("0")) digits = digits.slice(1);
+  if (digits.length === 10) digits = "91" + digits;
+  if (!digits || digits.length < 10) return alert("No valid customer mobile number is saved for this order. Please update the customer record first.");
+  window.open("https://wa.me/" + digits + "?text=" + encodeURIComponent("Order receipt\\n" + text), "_blank", "noopener");
 }
 
 async function loadOrders() {
@@ -2026,12 +2030,12 @@ async function loadOrders(options = {}) {
     if (customerIds.length) {
       const { data: customerRows, error: customersError } = await supabaseClient
         .from("customers")
-        .select("id, name")
+        .select("id, name, phone")
         .in("id", customerIds);
       if (customersError) {
         console.warn("Customer names could not be loaded for orders:", customersError);
       } else {
-        (customerRows || []).forEach(customer => customerNamesById.set(customer.id, customer.name));
+        (customerRows || []).forEach(customer => customerNamesById.set(customer.id, { name: customer.name, phone: customer.phone || "" }));
       }
     }
 
@@ -2195,8 +2199,10 @@ async function loadOrders(options = {}) {
         : String(order.token_number).padStart(4, "0");
       const isNewOrder = order.order_status === "pending" && window.foodStallNewOrderIds.has(order.id);
       const sourceLabel = order.order_source === "stall_owner" ? "<span class=new-order-label style=background:#1d4ed8>STALL OWNER ORDER</span>" : "";
-      const customerName = customerNamesById.get(order.customer_id) ||
+      const customerInfo = customerNamesById.get(order.customer_id) || {};
+      const customerName = customerInfo.name ||
         (order.order_source === "stall_owner" ? "Walk-in Customer" : "Guest Customer");
+      const customerPhone = customerInfo.phone || "";
 
       return `
         <div class="card order-card ${isNewOrder ? "new-order-card" : ""}" data-order-id="${escapeHtml(order.id)}">
@@ -2229,7 +2235,7 @@ async function loadOrders(options = {}) {
           )}</p>
           <div class="order-quick-actions">
             <button class="quick-action primary" onclick="printOrderReceipt(&quot;${escapeHtml(order.id)}&quot;)">Print Receipt</button>
-            <button class="quick-action primary" onclick="shareOrderReceipt(&quot;${escapeHtml(order.id)}&quot;)">Share Receipt on WhatsApp</button>
+            <button class="quick-action primary" onclick="shareOrderReceipt(&quot;${escapeHtml(order.id)}&quot;,&quot;${escapeHtml(customerPhone)}&quot;)">Share Receipt on WhatsApp</button>
           </div>
 
           <details class="order-more-controls">
