@@ -1687,7 +1687,8 @@ function shareOrderReceipt(orderId, phone) {
   const card = document.querySelector('[data-order-id="' + CSS.escape(orderId) + '"]');
   const text = getOrderReceiptText(orderId);
   if (!text || !card) return alert("Receipt details are not available. Please refresh orders.");
-  const tokenLine = card.querySelector("h3")?.innerText?.trim() || "";
+  const tokenMatch = card.innerText.match(/Order Token:\s*([^\n]+)/i);
+  const tokenLine = tokenMatch ? "Token Number: " + tokenMatch[1].trim() : "";
   let digits = String(phone || "").replace(/\D/g, "");
   if (digits.startsWith("0")) digits = digits.slice(1);
   if (digits.length === 10) digits = "91" + digits;
