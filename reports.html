@@ -6,7 +6,20 @@
   <title>Sales & Profit Reports - Food Stall Platform</title>
   <link rel="stylesheet" href="style.css">
   <style>
-    .report-container { max-width: 1100px; margin: 30px auto; padding: 20px; }
+    .report-container { max-width: 1180px; margin: 28px auto; padding: 24px; }
+    .report-container header { padding: 24px; margin-bottom: 20px; border-radius: 16px; background: linear-gradient(135deg, #173b35, #27665a); color: #fff; }
+    .report-container header h1 { margin: 0 0 8px; font-size: clamp(1.5rem, 3vw, 2rem); }
+    .report-container header p { margin: 0 0 16px; opacity: .9; font-weight: 600; }
+    .report-container header button { background: #fff; color: #173b35; border: 0; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .report-card { box-shadow: 0 5px 18px rgba(20, 45, 38, .06); border-color: #e1e8e5; }
+    .report-filters { align-items: end; }
+    .report-filters label { font-weight: 600; color: #31443e; }
+    .report-filters input, .report-filters select { width: 100%; box-sizing: border-box; border: 1px solid #cbd6d1; border-radius: 8px; background: #fff; }
+    .report-range { padding: 12px 14px; border-radius: 8px; background: #edf5f1; color: #204f43; font-weight: 700; }
+    #loadReportButton, #downloadExcelButton { border: 0; border-radius: 8px; background: #176b55; color: #fff; font-weight: 700; cursor: pointer; padding: 12px 18px; }
+    #loadReportButton:hover, #downloadExcelButton:hover { background: #10513f; }
+    .report-value { color: #173b35; font-variant-numeric: tabular-nums; }
+    @media (max-width: 600px) { .report-container { padding: 12px; margin: 12px auto; } .report-container header { padding: 18px; } }
     .report-filters, .report-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -46,7 +59,7 @@
           <span id="reportDateDisplay"></span>
         </label>
       </div>
-      <p id="reportRange" class="report-range"></p>
+      <p id="reportRange" class="report-range" aria-live="polite">Choose a period and date to view the included dates.</p>
       <div class="report-filters">
         <label>
           Excel export
