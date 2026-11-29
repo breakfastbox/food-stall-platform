@@ -573,6 +573,7 @@
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script>
 function generateStallOrderQr(){
   const result=document.getElementById("stallQrResult");
@@ -587,15 +588,54 @@ function generateStallOrderQr(){
   orderLink.href=orderUrl.toString();
   orderLink.hidden=false;
   result.innerHTML="";
-  new QRCode(result,{text:orderUrl.toString(),width:260,height:260,colorDark:"#111111",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
-  message.textContent="This QR code opens the customer ordering page for your stall.";
+  new QRCode(result,{text:orderUrl.toString(),width:300,height:300,colorDark:"#111111",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
+  message.textContent="Your printable customer-ordering QR is ready.";
   download.hidden=false;
+  download.textContent="Download Print-Ready QR PDF";
   setTimeout(()=>{
-    const canvas=result.querySelector("canvas");
-    const image=result.querySelector("img");
-    const dataUrl=canvas?canvas.toDataURL("image/png"):image?.src;
-    if(dataUrl)download.href=dataUrl;
-  },300);
+    try {
+      const canvas=result.querySelector("canvas");
+      const image=result.querySelector("img");
+      const qrData=canvas?canvas.toDataURL("image/png"):image?.src;
+      if(!qrData)throw new Error("QR image is not ready. Please generate it again.");
+      if(!window.jspdf?.jsPDF)throw new Error("PDF generator did not load. Refresh the page and try again.");
+      const {jsPDF}=window.jspdf;
+      const pdf=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+      const pageW=210,pageH=297;
+      const stallName=String(currentStallRecord?.name||document.getElementById("stallName")?.textContent||"Your Stall").trim();
+      const safeName=stallName.replace(/[\\/:*?"<>|]+/g,"-").replace(/\\s+/g,"-").slice(0,60)||"stall";
+      pdf.setFillColor(248,246,241);pdf.rect(0,0,pageW,pageH,"F");
+      pdf.setFillColor(31,45,43);pdf.roundedRect(14,14,182,269,5,5,"F");
+      pdf.setFillColor(255,255,255);pdf.roundedRect(19,19,172,259,4,4,"F");
+      pdf.setFillColor(32,83,73);pdf.rect(19,19,172,5,"F");
+      pdf.setTextColor(32,83,73);pdf.setFont("helvetica","bold");pdf.setFontSize(13);
+      pdf.text("ORDER HERE",105,42,{align:"center"});
+      pdf.setTextColor(31,45,43);pdf.setFontSize(25);
+      const nameLines=pdf.splitTextToSize(stallName,150);
+      pdf.text(nameLines,105,57,{align:"center"});
+      const titleY=57+(nameLines.length*10)+5;
+      pdf.setTextColor(32,83,73);pdf.setFontSize(18);pdf.text("SCAN TO ORDER",105,titleY,{align:"center"});
+      pdf.setTextColor(85,95,91);pdf.setFont("helvetica","normal");pdf.setFontSize(11);
+      pdf.text("Scan this code with your phone camera",105,titleY+9,{align:"center"});
+      const qrSize=112,qrX=(pageW-qrSize)/2,qrY=titleY+17;
+      pdf.setDrawColor(225,229,226);pdf.setLineWidth(0.7);pdf.roundedRect(qrX-5,qrY-5,qrSize+10,qrSize+10,3,3,"S");
+      pdf.addImage(qrData,"PNG",qrX,qrY,qrSize,qrSize,undefined,"FAST");
+      const footerY=qrY+qrSize+18;
+      pdf.setTextColor(31,45,43);pdf.setFont("helvetica","bold");pdf.setFontSize(13);
+      pdf.text("Browse the menu • Place your order",105,footerY,{align:"center"});
+      pdf.setTextColor(105,112,108);pdf.setFont("helvetica","normal");pdf.setFontSize(9);
+      pdf.text("No app installation needed",105,footerY+9,{align:"center"});
+      pdf.setDrawColor(225,229,226);pdf.line(42,footerY+17,168,footerY+17);
+      pdf.setTextColor(120,127,123);pdf.setFontSize(8);
+      pdf.text("Thank you for ordering with us",105,footerY+25,{align:"center"});
+      download.href=pdf.output("datauristring");
+      download.download=safeName+"-order-qr.pdf";
+      message.textContent="PDF ready. Download it and print for your counter or tables.";
+    } catch(error) {
+      console.error("Could not create stall QR PDF:",error);
+      message.textContent=error.message||"Could not create the PDF. Please try again.";
+    }
+  },350);
 }
 </script>
 
