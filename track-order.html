@@ -7,6 +7,9 @@
   <title>Check Order Status | Breakfast Box</title>
 
   <style>
+    @media print { body { background:#fff!important; padding:0!important; } .container { box-shadow:none!important; margin:0!important; max-width:none!important; } #trackOrderForm, .change-panel, .receipt-actions, #message > p:last-child { display:none!important; } }
+    .receipt-actions { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
+    .receipt-actions button { flex:1; min-width:140px; margin:0; }
     * {
       box-sizing: border-box;
     }
@@ -219,6 +222,36 @@ function displayOrder(order) {
   });
 
   result.appendChild(itemList);
+
+  const receiptActions = document.createElement("div");
+  receiptActions.className = "receipt-actions";
+  const printButton = document.createElement("button");
+  printButton.type = "button";
+  printButton.textContent = "Print / Save Receipt";
+  printButton.addEventListener("click", () => window.print());
+  const shareButton = document.createElement("button");
+  shareButton.type = "button";
+  shareButton.textContent = "Share on WhatsApp";
+  shareButton.style.background = "#176b45";
+  const receiptLines = (order.items || []).map(item =>
+    (item.item_name || "Item") + " × " + item.quantity +
+    (item.unit_price != null ? " — ₹" + (Number(item.unit_price) * Number(item.quantity)).toFixed(2) : "")
+  );
+  const receiptText = [
+    order.stall_name || "Food Stall",
+    "Order Receipt | Token: " + String(order.token_number ?? "—").padStart(4, "0"),
+    order.created_at ? new Date(order.created_at).toLocaleString("en-IN") : "",
+    ...receiptLines,
+    "Total: ₹" + Number(order.total_amount || 0).toFixed(2),
+    "Payment: " + (order.payment_status || "Pending")
+  ].filter(Boolean).join("\\n");
+  shareButton.addEventListener("click", () => {
+    const trackingUrl = window.location.href;
+    const text = receiptText + "\\nView order: " + trackingUrl;
+    window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+  });
+  receiptActions.append(printButton, shareButton);
+  result.appendChild(receiptActions);
 
   const footer = document.createElement("p");
   footer.textContent = "Your order status updates automatically.";
