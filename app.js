@@ -561,9 +561,17 @@ async function logoutStallOwner() {
   if (currentStallId) {
     sessionStorage.removeItem("foodStallOrderSoundEnabled:" + currentStallId);
   }
+  // Fully stop sound/voice alerts on logout; never carry the active audio session forward.
   orderSoundAlertsEnabled = false;
   if (orderAlertRepeatTimer) window.clearInterval(orderAlertRepeatTimer);
   orderAlertRepeatTimer = null;
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  pendingOrderAlerts.clear();
+  if (orderAlertAudioContext) {
+    try { await orderAlertAudioContext.close(); } catch (audioError) { console.warn("Could not close order alert audio:", audioError); }
+    orderAlertAudioContext = null;
+  }
+  orderSoundRestoreAttemptedForStall = null;
   currentStallId = null;
   currentUserRole = null;
   currentStallRecord = null;
