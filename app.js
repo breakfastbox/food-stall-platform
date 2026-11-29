@@ -1684,13 +1684,17 @@ function printOrderReceipt(orderId) {
 }
 
 function shareOrderReceipt(orderId, phone) {
+  const card = document.querySelector('[data-order-id="' + CSS.escape(orderId) + '"]');
   const text = getOrderReceiptText(orderId);
-  if (!text) return alert("Receipt details are not available. Please refresh orders.");
+  if (!text || !card) return alert("Receipt details are not available. Please refresh orders.");
+  const tokenLine = card.querySelector("h3")?.innerText?.trim() || "";
   let digits = String(phone || "").replace(/\D/g, "");
   if (digits.startsWith("0")) digits = digits.slice(1);
   if (digits.length === 10) digits = "91" + digits;
   if (!digits || digits.length < 10) return alert("No valid customer mobile number is saved for this order. Please update the customer record first.");
-  window.open("https://wa.me/" + digits + "?text=" + encodeURIComponent("Order receipt\n" + (currentStallRecord?.name || "Food Stall") + "\n" + text), "_blank", "noopener");
+  const message = "Order receipt\n" + (currentStallRecord?.name || "Food Stall") +
+    (tokenLine ? "\n" + tokenLine : "") + "\n" + text;
+  window.open("https://wa.me/" + digits + "?text=" + encodeURIComponent(message), "_blank", "noopener");
 }
 
 async function loadOrders() {
