@@ -358,9 +358,10 @@ async function enableOrderSoundAlerts() {
     }
 
     orderSoundAlertsEnabled = true;
-    if (currentStallId) {
-      localStorage.setItem("foodStallOrderSoundEnabled:" + currentStallId, "1");
-    }
+    // Resolve the signed-in owner's stall directly before saving the preference.
+    // Do not depend on page state that may be unset during refresh/navigation.
+    const { stall: alertStall } = await getCurrentStallContext();
+    localStorage.setItem("foodStallOrderSoundEnabled:" + alertStall.id, "1");
     if (button) {
       button.textContent = "Loud Voice Alerts Enabled";
       button.disabled = true;
