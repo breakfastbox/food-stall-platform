@@ -51,9 +51,8 @@
         <label>
           Excel export
           <select id="reportExportType">
-            <option value="both">Summary and detailed orders</option>
-            <option value="summary">Summary only</option>
-            <option value="details">Detailed orders only</option>
+            <option value="both">Summary + date-wise breakdown + detailed orders</option>
+            <option value="summary">Summary + date-wise breakdown only</option>
           </select>
         </label>
         <div><button type="button" id="downloadExcelButton" onclick="downloadReportExcel()">Download Excel</button></div>
@@ -130,6 +129,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=excel-report-export-20261129"></script>
+  <script src="app.js?v=datewise-excel-export-20261129"></script>
 </body>
 </html>
