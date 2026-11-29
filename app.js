@@ -241,7 +241,7 @@ function playNewOrderSound() {
     oscillator.type = "square";
     oscillator.frequency.setValueAtTime(frequency, start);
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(0.32, start + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.85, start + 0.025);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
     oscillator.connect(gain);
     gain.connect(orderAlertAudioContext.destination);
