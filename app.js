@@ -1642,16 +1642,44 @@ async function refreshOrderPageLowStockAlert(stallId) {
 
 function getOrderReceiptText(orderId) {
   const card = document.querySelector('[data-order-id="' + CSS.escape(orderId) + '"]');
-  return card ? card.innerText.trim() : "";
+  if (!card) return "";
+  const excluded = /^(NEW ORDER|STALL OWNER ORDER|Accept order|Mark delivered|✓ Paid · Undo|Mark payment received|Print Receipt|Share Receipt on WhatsApp|More options|Update order status:|Save Status)$/i;
+  return card.innerText.split("\n").map(line => line.trim()).filter(line =>
+    line && !excluded.test(line) && !/^Order Token:/.test(line)
+  ).join("\n");
 }
 
 function printOrderReceipt(orderId) {
+  const card = document.querySelector('[data-order-id="' + CSS.escape(orderId) + '"]');
   const text = getOrderReceiptText(orderId);
   if (!text) return alert("Receipt details are not available. Please refresh orders.");
+  const stallName = currentStallRecord?.name || "Food Stall";
+  const escape = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+  const lines = text.split("\n");
+  const tokenLine = card.querySelector("h3")?.innerText || "";
+  const rows = lines.map(line => {
+    const match = line.match(/^(Food Items:|Customer:|Order status:|Payment status:|Payment method:|Subtotal:|Total:|Placed:)(.*)$/i);
+    if (match) return '<p class="detail"><span>' + escape(match[1]) + '</span><strong>' + escape(match[2].trim()) + '</strong></p>';
+    return '<p class="line">' + escape(line) + '</p>';
+  }).join("");
   const popup = window.open("", "_blank", "width=520,height=700");
   if (!popup) return alert("Please allow pop-ups to print the receipt.");
-  const safeText = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  popup.document.write('<!doctype html><html><head><title>Order Receipt</title><style>body{font:16px Arial,sans-serif;padding:24px;color:#222}pre{white-space:pre-wrap;font:inherit;line-height:1.6}h1{font-size:22px;text-align:center}@media print{button{display:none}}</style></head><body><h1>ORDER RECEIPT</h1><pre>' + safeText + '</pre><button onclick="window.print()">Print / Save as PDF</button></body></html>');
+  popup.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Receipt</title><style>' +
+    '*{box-sizing:border-box}body{font:14px Arial,sans-serif;color:#17202a;margin:0;padding:24px;background:#fff}' +
+    '.receipt{max-width:420px;margin:auto;border:1px solid #d9dee5;padding:26px;border-radius:12px}' +
+    'header{text-align:center;border-bottom:2px dashed #cbd5e1;padding-bottom:16px;margin-bottom:18px}' +
+    'h1{font-size:22px;margin:0 0 6px;color:#14532d}header p{margin:4px 0;color:#64748b}' +
+    '.token{text-align:center;font-size:19px;font-weight:800;margin:14px 0}' +
+    '.detail{display:flex;justify-content:space-between;gap:12px;margin:10px 0}.detail span{color:#64748b}.detail strong{text-align:right}' +
+    '.line{margin:8px 0;white-space:pre-wrap}.total{font-size:18px;border-top:1px solid #cbd5e1;padding-top:12px}' +
+    'footer{text-align:center;border-top:1px dashed #cbd5e1;margin-top:18px;padding-top:14px;color:#64748b;font-size:12px}' +
+    '.print{display:block;margin:18px auto 0;padding:10px 18px;background:#14532d;color:white;border:0;border-radius:7px;font-weight:700}' +
+    '@media print{body{padding:0}.receipt{border:0;border-radius:0;padding:8px;max-width:none}.print{display:none}}' +
+    '</style></head><body><main class="receipt"><header><h1>' + escape(stallName) + '</h1><p>ORDER RECEIPT</p></header>' +
+    '<div class="token">' + escape(tokenLine) + '</div>' + rows +
+    '<footer>Thank you for your order!</footer></main><button class="print" onclick="window.print()">Print / Save as PDF</button></body></html>');
   popup.document.close();
 }
 
@@ -1662,7 +1690,7 @@ function shareOrderReceipt(orderId, phone) {
   if (digits.startsWith("0")) digits = digits.slice(1);
   if (digits.length === 10) digits = "91" + digits;
   if (!digits || digits.length < 10) return alert("No valid customer mobile number is saved for this order. Please update the customer record first.");
-  window.open("https://wa.me/" + digits + "?text=" + encodeURIComponent("Order receipt\\n" + text), "_blank", "noopener");
+  window.open("https://wa.me/" + digits + "?text=" + encodeURIComponent("Order receipt\n" + (currentStallRecord?.name || "Food Stall") + "\n" + text), "_blank", "noopener");
 }
 
 async function loadOrders() {
@@ -4128,4 +4156,3 @@ async function submitWalkInOrder() {
     button.textContent = "Create Order";
   }
 }
-
