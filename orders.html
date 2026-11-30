@@ -192,15 +192,22 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js?v=verified-stall-alert-pref-20261129"></script>
   <script>
-  loadOrders();
+  // Force scheduled refreshes so a focused control inside an order card
+  // cannot block new orders from appearing. Recover immediately when the tab
+  // becomes visible again after browser background throttling.
+  const refreshOrdersAndRequests = () => {
+    if (document.hidden) return;
+    loadOrders({ force: true });
+    loadOrderChangeRequests();
+  };
+
+  loadOrders({ force: true });
   loadOrderChangeRequests();
 
-  setInterval(() => {
-    if (!document.hidden) {
-      loadOrders();
-      loadOrderChangeRequests();
-    }
-  }, 20000);
+  window.setInterval(refreshOrdersAndRequests, 20000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshOrdersAndRequests();
+  });
 </script>
 </body>
 </html>
