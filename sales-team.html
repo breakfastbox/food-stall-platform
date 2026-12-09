@@ -61,6 +61,15 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
       <button class="btn secondary" type="button" id="forgotPassword">Forgot password?</button>
     </form>
   </div>
+  <div id="resetPasswordArea" class="hidden">
+    <h3>Choose a new password</h3>
+    <p class="muted">Your email has been verified for password recovery. Set a new password to continue.</p>
+    <form id="resetPasswordForm">
+      <div class="field"><label for="newPassword">New password (minimum 8 characters)</label><input id="newPassword" type="password" minlength="8" required autocomplete="new-password"></div>
+      <div class="field"><label for="confirmNewPassword">Confirm new password</label><input id="confirmNewPassword" type="password" minlength="8" required autocomplete="new-password"></div>
+      <button class="btn" type="submit">Update password</button>
+    </form>
+  </div>
   <p id="authMsg" class="msg" role="status"></p>
 </section>
 
@@ -157,6 +166,8 @@ async function finishInvite(token){const data=await invoke("complete-sales-team-
 $("signupForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("signupForm").querySelector("button");btn.disabled=true;message("authMsg","Creating your secure account…");try{if(!inviteToken)throw new Error("A valid invitation link is required.");const email=$("suEmail").value.trim().toLowerCase();const {data:{user:existingUser}}=await db.auth.getUser();if(existingUser&&existingUser.email?.toLowerCase()===email){await finishInvite(inviteToken);return;}const {data,error}=await db.auth.signUp({email,password:$("suPassword").value,options:{emailRedirectTo:location.origin+location.pathname+"?invite="+encodeURIComponent(inviteToken),data:{full_name:$("suName").value.trim(),sales_team_mobile:$("suMobile").value.trim(),sales_team_address:$("suAddress").value.trim(),sales_team_area:$("suArea").value.trim(),sales_team_qualification:$("suQualification").value.trim()}}});if(error)throw error;if(!data.session){message("authMsg","Account created. Please confirm your email using the link sent to your inbox, then return using this invitation link and sign in.");$("loginArea").classList.remove("hidden");$("inviteSignup").classList.add("hidden");return;}await finishInvite(inviteToken);}catch(err){message("authMsg",err.message,true);}finally{btn.disabled=false;}});
 $("showInviteLogin").addEventListener("click",()=>{$("inviteSignup").classList.add("hidden");$("loginArea").classList.remove("hidden");});
 $("signinForm").addEventListener("submit",async e=>{e.preventDefault();message("authMsg","Signing in…");const {error}=await db.auth.signInWithPassword({email:$("inEmail").value.trim(),password:$("inPassword").value});if(error){message("authMsg",error.message,true);return;}await load();});
+function showPasswordReset(){ $("workspace").classList.add("hidden");$("authCard").classList.remove("hidden");$("inviteSignup").classList.add("hidden");$("loginArea").classList.add("hidden");$("resetPasswordArea").classList.remove("hidden");$("pageTitle").textContent="Reset your password";$("pageSubtitle").textContent="Create a new password for your Sales Partner account.";message("authMsg","");}
+$("resetPasswordForm").addEventListener("submit",async e=>{e.preventDefault();const password=$("newPassword").value;if(password.length<8){message("authMsg","Password must contain at least 8 characters.",true);return;}if(password!==$("confirmNewPassword").value){message("authMsg","The passwords do not match.",true);return;}const btn=$("resetPasswordForm").querySelector("button");btn.disabled=true;message("authMsg","Updating your password…");try{const {error}=await db.auth.updateUser({password});if(error)throw error;await db.auth.signOut();$("resetPasswordArea").classList.add("hidden");$("loginArea").classList.remove("hidden");$("inviteSignup").classList.add("hidden");$("inEmail").value="somamlan@gmail.com";$("inPassword").value="";message("authMsg","Password updated successfully. Now reopen your original Team Leader invitation link and sign in with your new password.");}catch(err){message("authMsg",err.message,true);}finally{btn.disabled=false;}});
 $("forgotPassword").addEventListener("click",async()=>{const email=$("inEmail").value.trim();if(!email){message("authMsg","Enter your email address first.",true);return;}const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});message("authMsg",error?error.message:"Password reset link sent. Check your inbox.");});
 $("logout").addEventListener("click",async()=>{await db.auth.signOut();location.href="sales-team.html";});
 async function createInvite(role,email,leaderId,targetBox,msgBox){message(msgBox,"Creating secure invitation…");try{const data=await invoke("create-sales-team-invite",{intended_role:role,email:email||null,team_leader_user_id:leaderId||null});$(targetBox).innerHTML='<div class="linkbox"><code>'+esc(data.invite_url)+'</code><button class="btn secondary copy-link" type="button">Copy link</button></div><p class="note">This invitation expires in '+esc(data.expires_in_days)+' days and can be used once.</p>';$ (targetBox).querySelector(".copy-link").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(data.invite_url);message(msgBox,"Invitation link copied.");}catch{message(msgBox,"Copy failed. Select and copy the link above.",true);}});message(msgBox,"Invitation created.");}catch(err){message(msgBox,err.message,true);}}
@@ -281,7 +292,15 @@ async function boot(){
  showAuth();
  if(inviteToken){$("inviteSignup").classList.remove("hidden");$("loginArea").classList.add("hidden");}
 }
-db.auth.onAuthStateChange((_event,session)=>{if(session)setTimeout(()=>load(),0);});
+db.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){showPasswordReset();return;}if(session&&!passwordRecoveryMode)setTimeout(()=>load(),0);});
+const passwordRecoveryMode=location.hash.includes("type=recovery")||new URLSearchParams(location.search).get("type")==="recovery";
+async function boot(){
+ const {data:{session}}=await db.auth.getSession();
+ if(passwordRecoveryMode){showPasswordReset();return;}
+ if(session){await load();return;}
+ showAuth();
+ if(inviteToken){$("inviteSignup").classList.remove("hidden");$("loginArea").classList.add("hidden");}
+}
 boot();
 </script>
 </body></html>
