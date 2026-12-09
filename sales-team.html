@@ -224,7 +224,7 @@ async function saveLeaderMember(card,m){
  if(error)card.querySelector(".result").classList.add("error");else await loadLeader();
 }
 async function loadSales(){
- const leader=account.team_leader_user_id?await db.from("sales_team_accounts").select("full_name,member_code").eq("user_id",account.team_leader_user_id).maybeSingle():{data:null};
+ const leader={data:account.team_leader_user_id?{full_name:account.team_leader_name_snapshot,member_code:account.team_leader_member_code_snapshot}:null};
  $("salesProfile").textContent="Salesperson ID: "+(account.member_code||"Pending")+" · Team Leader: "+(leader.data?.full_name||"Not assigned")+" ("+(leader.data?.member_code||"—")+")";
  const url="https://breakfastbox.github.io/food-stall-platform/apply.html?salesperson="+encodeURIComponent(account.member_code||"");
  $("salesReferralLink").innerHTML='<code>'+esc(url)+'</code><button class="btn secondary" id="copyReferral" type="button">Copy registration link</button>';
@@ -237,7 +237,7 @@ async function loadSales(){
 function renderStalls(target,stalls,people){
  const map=new Map((people||[]).map(p=>[p.user_id,p]));
  if(!stalls.length){$(target).innerHTML='<p class="muted">No attributed stall registrations yet.</p>';return;}
- $(target).innerHTML='<table><thead><tr><th>Stall</th><th>Status</th><th>Registered by</th><th>Team Leader</th><th>Created</th></tr></thead><tbody>'+stalls.map(s=>{const p=map.get(s.salesperson_user_id),l=map.get(s.team_leader_user_id);return '<tr><td><strong>'+esc(s.name)+'</strong><div class="note">'+esc(s.id)+'</div></td><td>'+statusPill(s.status)+'</td><td>'+esc(p?.member_code||"—")+' '+esc(p?.full_name||"")+'</td><td>'+esc(l?.member_code||"—")+' '+esc(l?.full_name||"")+'</td><td>'+esc(new Date(s.created_at).toLocaleDateString())+'</td></tr>';}).join("")+'</tbody></table>';
+ $(target).innerHTML='<table><thead><tr><th>Stall</th><th>Status</th><th>Registered by</th><th>Team Leader</th><th>Created</th></tr></thead><tbody>'+stalls.map(s=>{const p=map.get(s.salesperson_user_id),l=map.get(s.team_leader_user_id)||(account?.team_leader_user_id===s.team_leader_user_id?{full_name:account.team_leader_name_snapshot,member_code:account.team_leader_member_code_snapshot}:null);return '<tr><td><strong>'+esc(s.name)+'</strong><div class="note">'+esc(s.id)+'</div></td><td>'+statusPill(s.status)+'</td><td>'+esc(p?.member_code||"—")+' '+esc(p?.full_name||"")+'</td><td>'+esc(l?.member_code||"—")+' '+esc(l?.full_name||"")+'</td><td>'+esc(new Date(s.created_at).toLocaleDateString())+'</td></tr>';}).join("")+'</tbody></table>';
 }
 function renderAppTable(apps){if(!apps.length)return '<p class="muted">No stall applications yet.</p>';return '<table><thead><tr><th>Stall</th><th>Plan</th><th>Status</th><th>Submitted</th></tr></thead><tbody>'+apps.map(a=>'<tr><td>'+esc(a.stall_name)+'</td><td>'+esc(a.selected_plan||"—")+'</td><td>'+statusPill(a.status)+'</td><td>'+esc(new Date(a.created_at).toLocaleDateString())+'</td></tr>').join("")+'</tbody></table>';}
 async function boot(){
