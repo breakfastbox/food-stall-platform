@@ -194,6 +194,7 @@ function renderAdminSalespeople(sales){
 }
 async function saveMember(card,m,isLeader){
  const patch={};card.querySelectorAll("select").forEach(s=>patch[s.dataset.key]=s.value);
+ if(!isLeader&&(patch.team_leader_user_id||null)!==(m.team_leader_user_id||null)){patch.application_status="pending";patch.approval_status="pending";patch.approved_by_user_id=null;patch.approved_at=null;}
  if(patch.application_status==="approved"&&patch.approval_status==="approved"){patch.approved_by_user_id=currentUser.id;patch.approved_at=new Date().toISOString();}
  if(patch.application_status!=="approved"){patch.approved_by_user_id=null;patch.approved_at=null;}
  if(!isLeader&&patch.team_leader_user_id==="")patch.team_leader_user_id=null;
