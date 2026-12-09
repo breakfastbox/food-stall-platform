@@ -216,6 +216,25 @@ async function pollGlobalStallOrders(stallId) {
   }
 }
 
+function ensureGlobalOrderSoundControl() {
+  if (document.getElementById("enableOrderSoundButton")) return;
+  const panel = document.createElement("div");
+  panel.id = "globalOrderSoundControl";
+  panel.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:99999;background:#fff;padding:12px 14px;border:1px solid #d8cfc8;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.18);max-width:280px;font:14px Arial,sans-serif;";
+  const button = document.createElement("button");
+  button.id = "enableOrderSoundButton";
+  button.type = "button";
+  button.textContent = "Tap to enable order sound";
+  button.style.cssText = "background:#6b321e;color:#fff;border:0;border-radius:8px;padding:11px 14px;font-weight:700;cursor:pointer;width:100%;";
+  button.addEventListener("click", enableOrderSoundAlerts);
+  const status = document.createElement("div");
+  status.id = "orderSoundStatus";
+  status.style.cssText = "margin-top:7px;color:#57483f;font-size:12px;line-height:1.4;";
+  status.textContent = "One tap is required after opening this page because Chrome blocks automatic sound.";
+  panel.append(button, status);
+  document.body.appendChild(panel);
+}
+
 async function startGlobalStallOrderWatcher() {
   // Customer ordering and Order Management already have their own workflows.
   const path = window.location.pathname.toLowerCase();
@@ -226,7 +245,10 @@ async function startGlobalStallOrderWatcher() {
     const { profile, stall } = await getCurrentStallContext();
     if (!["stall_owner", "staff"].includes(profile.role)) return;
     globalStallOrderWatchId = stall.id;
-    // Restore a previously unlocked sound preference when the browser permits it.
+    // Dashboard/Stock/Reports need their own visible user-gesture control:
+    // browsers block audio playback when a page tries to unlock sound automatically.
+    ensureGlobalOrderSoundControl();
+    // Restore only if the browser allows it; otherwise the visible button remains available.
     restoreOrderSoundAlerts(stall.id).catch(error => console.debug("Sound restore deferred:", error));
 
     // Take a baseline first so old orders never trigger a false new-order alert.
@@ -440,8 +462,10 @@ async function enableOrderSoundAlerts() {
       button.disabled = true;
     }
     if (status) {
-      status.textContent = "Sound alerts stay enabled for this login, including after page refreshes. They turn off when you log out.";
+      status.textContent = "Sound is active on this page. Keep this tab open for the computer ringtone.";
     }
+    // Play a short confirmation tone from the user's click to verify audio is unlocked.
+    playNewOrderSound();
     startOrderAlertLoop();
   } catch (error) {
     console.error("Could not enable voice order alerts:", error);
