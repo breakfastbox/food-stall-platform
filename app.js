@@ -169,6 +169,76 @@ async function getCurrentStallContext() {
   return { user, profile, stall };
 }
 
+
+// Keep order notifications active while the owner moves between Dashboard,
+// Stock and Reports. Order Management has its own queue polling and is excluded.
+let globalStallOrderWatchTimer = null;
+let globalStallOrderWatchId = null;
+let globalStallKnownOrderIds = null;
+
+async function pollGlobalStallOrders(stallId) {
+  const { data: orders, error } = await supabaseClient
+    .from("orders")
+    .select("id, token_number, total_amount, order_status, created_at")
+    .eq("stall_id", stallId)
+    .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (error) {
+    console.warn("Background order alert check failed:", error);
+    return;
+  }
+
+  const rows = orders || [];
+  if (globalStallKnownOrderIds === null) {
+    globalStallKnownOrderIds = new Set(rows.map(order => order.id));
+    return;
+  }
+
+  rows.forEach(order => {
+    const isPending = String(order.order_status || "pending").toLowerCase() === "pending";
+    if (!isPending) {
+      stopPendingOrderAlert(order.id);
+      return;
+    }
+
+    if (!globalStallKnownOrderIds.has(order.id)) {
+      globalStallKnownOrderIds.add(order.id);
+      pendingOrderAlerts.set(order.id, order);
+      showNewOrderNotification(order);
+    }
+  });
+
+  if (orderSoundAlertsEnabled && pendingOrderAlerts.size) {
+    startOrderAlertLoop();
+  }
+}
+
+async function startGlobalStallOrderWatcher() {
+  // Customer ordering and Order Management already have their own workflows.
+  const path = window.location.pathname.toLowerCase();
+  if (path.endsWith("/order.html") || path.endsWith("/orders.html")) return;
+  if (globalStallOrderWatchTimer) return;
+
+  try {
+    const { profile, stall } = await getCurrentStallContext();
+    if (!["stall_owner", "staff"].includes(profile.role)) return;
+    globalStallOrderWatchId = stall.id;
+
+    // Take a baseline first so old orders never trigger a false new-order alert.
+    await pollGlobalStallOrders(stall.id);
+    globalStallOrderWatchTimer = window.setInterval(() => {
+      if (globalStallOrderWatchId) {
+        pollGlobalStallOrders(globalStallOrderWatchId);
+      }
+    }, 8000);
+  } catch (error) {
+    // Login and public pages are expected not to have a stall session.
+    console.debug("Background stall order watcher not started:", error.message);
+  }
+}
+
 async function enableBrowserOrderNotifications() {
   const button = document.getElementById(
     "enableBrowserNotificationsButton"
@@ -4263,3 +4333,19 @@ async function submitWalkInOrder() {
     button.textContent = "Create Order";
   }
 }
+
+
+// Start a lightweight order watcher on owner pages other than Order Management.
+// This keeps browser notifications checking while the owner views Stock or Reports.
+supabaseClient.auth.getSession().then(({ data, error }) => {
+  if (!error && data?.session) startGlobalStallOrderWatcher();
+});
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_IN" && session) startGlobalStallOrderWatcher();
+  if (event === "SIGNED_OUT") {
+    if (globalStallOrderWatchTimer) window.clearInterval(globalStallOrderWatchTimer);
+    globalStallOrderWatchTimer = null;
+    globalStallOrderWatchId = null;
+    globalStallKnownOrderIds = null;
+  }
+});
