@@ -225,6 +225,8 @@ async function startGlobalStallOrderWatcher() {
     const { profile, stall } = await getCurrentStallContext();
     if (!["stall_owner", "staff"].includes(profile.role)) return;
     globalStallOrderWatchId = stall.id;
+    // Restore a previously unlocked sound preference when the browser permits it.
+    restoreOrderSoundAlerts(stall.id).catch(error => console.debug("Sound restore deferred:", error));
 
     // Take a baseline first so old orders never trigger a false new-order alert.
     await pollGlobalStallOrders(stall.id);
