@@ -245,7 +245,7 @@ async function saveLeaderMember(card,m){
 async function loadSales(){
  const leader={data:account.team_leader_user_id?{full_name:account.team_leader_name_snapshot,member_code:account.team_leader_member_code_snapshot}:null};
  $("salesProfile").textContent="Salesperson ID: "+(account.member_code||"Pending")+" · Team Leader: "+(leader.data?.full_name||"Not assigned")+" ("+(leader.data?.member_code||"—")+")";
- const url="https://breakfastbox.github.io/food-stall-platform/apply.html?salesperson="+encodeURIComponent(account.member_code||"");
+ const url="https://breakfastbox.github.io/food-stall-platform/apply.html?referral="+encodeURIComponent(account.referral_code||"");
  $("salesReferralLink").innerHTML='<code>'+esc(url)+'</code><a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">Open stall registration</a><button class="btn secondary" id="copyReferral" type="button">Copy registration link</button>';
  $("copyReferral").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url);message("notice","Your stall registration link has been copied.");}catch{message("notice","Select and copy the registration link.",true);}});
  const {data:stalls,error}=await db.from("stalls").select("id,name,status,subscription_end,created_at,salesperson_user_id,team_leader_user_id").eq("salesperson_user_id",currentUser.id).order("created_at",{ascending:false});
