@@ -206,7 +206,8 @@ async function pollGlobalStallOrders(stallId) {
     if (!globalStallKnownOrderIds.has(order.id)) {
       globalStallKnownOrderIds.add(order.id);
       pendingOrderAlerts.set(order.id, order);
-      showNewOrderNotification(order);
+      // The server sends the OneSignal push for this same order.
+      // Do not create a second browser notification from the page watcher.
     }
   });
 
