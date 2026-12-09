@@ -70,6 +70,22 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
     <p id="notice" class="msg" role="status"></p>
   </section>
 
+  <section id="bankCard" class="card hidden">
+    <h3>Bank details for commission payments</h3>
+    <p class="muted">Available after your account is approved. These details are private to you and authorised Platform Admins; your Team Leader cannot view them.</p>
+    <div class="secure">Enter the account where your sales commission should be paid. Do not share these details in team chat.</div>
+    <form id="bankForm">
+      <div class="grid">
+        <div class="field"><label for="bankHolder">Account holder name</label><input id="bankHolder" required maxlength="120"></div>
+        <div class="field"><label for="bankName">Bank name</label><input id="bankName" required maxlength="120"></div>
+        <div class="field"><label for="bankNumber">Account number</label><input id="bankNumber" required maxlength="40" inputmode="numeric" autocomplete="off"></div>
+        <div class="field"><label for="bankIfsc">IFSC code</label><input id="bankIfsc" required maxlength="11" autocapitalize="characters"></div>
+        <div class="field"><label for="bankBranch">Branch (optional)</label><input id="bankBranch" maxlength="120"></div>
+      </div>
+      <button class="btn" type="submit">Save bank details</button><p id="bankMsg" class="msg" role="status"></p>
+    </form>
+  </section>
+
   <section id="pendingCard" class="card hidden">
     <h3>Application awaiting approval</h3>
     <p id="pendingText" class="muted">Your application has been received. You will receive access after the appropriate approval.</p>
@@ -169,10 +185,13 @@ async function load(){
  account=profile;showWorkspace();$("welcome").textContent="Welcome, "+profile.full_name;$("memberInfo").textContent=(profile.member_code||"ID pending")+" · "+profile.role.replace("_"," ")+" · "+profile.email;
  $("adminPanel").classList.add("hidden");$("leaderPanel").classList.add("hidden");$("salesPanel").classList.add("hidden");
  if(profile.approval_status!=="approved"||profile.application_status!=="approved"){
+   $("bankCard").classList.add("hidden");
    $("pendingCard").classList.remove("hidden");$("pendingText").textContent=profile.application_status==="rejected"?"Your application was not approved. Please contact the Platform Admin.":profile.approval_status==="suspended"?"Your account is suspended. Please contact the Platform Admin.":profile.role==="team_leader"?"Your Team Leader application is awaiting Platform Admin approval.":"Your salesperson application is awaiting approval from your assigned Team Leader.";
    $("notice").textContent="Account status: "+profile.approval_status+" · Application status: "+profile.application_status;return;
  }
  $("pendingCard").classList.add("hidden");
+ $("bankCard").classList.remove("hidden");
+ await loadBankDetails();
  if(profile.role==="team_leader"){ $("pageTitle").textContent="Team Leader Dashboard";$("pageSubtitle").textContent="Manage your assigned salespeople and track your team's stall registrations.";$("leaderPanel").classList.remove("hidden");await loadLeader();}
  else{$("pageTitle").textContent="Salesperson Dashboard";$("pageSubtitle").textContent="Register stalls using your personal referral link and track your registrations.";$("salesPanel").classList.remove("hidden");await loadSales();}
 }
@@ -227,7 +246,7 @@ async function loadSales(){
  const leader={data:account.team_leader_user_id?{full_name:account.team_leader_name_snapshot,member_code:account.team_leader_member_code_snapshot}:null};
  $("salesProfile").textContent="Salesperson ID: "+(account.member_code||"Pending")+" · Team Leader: "+(leader.data?.full_name||"Not assigned")+" ("+(leader.data?.member_code||"—")+")";
  const url="https://breakfastbox.github.io/food-stall-platform/apply.html?salesperson="+encodeURIComponent(account.member_code||"");
- $("salesReferralLink").innerHTML='<code>'+esc(url)+'</code><button class="btn secondary" id="copyReferral" type="button">Copy registration link</button>';
+ $("salesReferralLink").innerHTML='<code>'+esc(url)+'</code><a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">Open stall registration</a><button class="btn secondary" id="copyReferral" type="button">Copy registration link</button>';
  $("copyReferral").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url);message("notice","Your stall registration link has been copied.");}catch{message("notice","Select and copy the registration link.",true);}});
  const {data:stalls,error}=await db.from("stalls").select("id,name,status,subscription_end,created_at,salesperson_user_id,team_leader_user_id").eq("salesperson_user_id",currentUser.id).order("created_at",{ascending:false});
  if(error)message("notice",error.message,true);renderStalls("salesStalls",stalls||[],[account,leader.data].filter(Boolean));
@@ -240,6 +259,18 @@ function renderStalls(target,stalls,people){
  $(target).innerHTML='<table><thead><tr><th>Stall</th><th>Status</th><th>Registered by</th><th>Team Leader</th><th>Created</th></tr></thead><tbody>'+stalls.map(s=>{const p=map.get(s.salesperson_user_id),l=map.get(s.team_leader_user_id)||(account?.team_leader_user_id===s.team_leader_user_id?{full_name:account.team_leader_name_snapshot,member_code:account.team_leader_member_code_snapshot}:null);return '<tr><td><strong>'+esc(s.name)+'</strong><div class="note">'+esc(s.id)+'</div></td><td>'+statusPill(s.status)+'</td><td>'+esc(p?.member_code||"—")+' '+esc(p?.full_name||"")+'</td><td>'+esc(l?.member_code||"—")+' '+esc(l?.full_name||"")+'</td><td>'+esc(new Date(s.created_at).toLocaleDateString())+'</td></tr>';}).join("")+'</tbody></table>';
 }
 function renderAppTable(apps){if(!apps.length)return '<p class="muted">No stall applications yet.</p>';return '<table><thead><tr><th>Stall</th><th>Plan</th><th>Status</th><th>Submitted</th></tr></thead><tbody>'+apps.map(a=>'<tr><td>'+esc(a.stall_name)+'</td><td>'+esc(a.selected_plan||"—")+'</td><td>'+statusPill(a.status)+'</td><td>'+esc(new Date(a.created_at).toLocaleDateString())+'</td></tr>').join("")+'</tbody></table>';}
+async function loadBankDetails(){
+ const {data,error}=await db.from("sales_team_payout_details").select("account_holder_name,bank_name,account_number,ifsc_code,branch_name").eq("user_id",currentUser.id).maybeSingle();
+ if(error){message("bankMsg",error.message,true);return;}
+ if(data){$("bankHolder").value=data.account_holder_name||"";$("bankName").value=data.bank_name||"";$("bankNumber").value=data.account_number||"";$("bankIfsc").value=data.ifsc_code||"";$("bankBranch").value=data.branch_name||"";message("bankMsg","Bank details are saved. You can update them if required.");}
+}
+$("bankForm").addEventListener("submit",async e=>{
+ e.preventDefault();message("bankMsg","Saving bank details…");
+ const payload={user_id:currentUser.id,account_holder_name:$("bankHolder").value.trim(),bank_name:$("bankName").value.trim(),account_number:$("bankNumber").value.trim(),ifsc_code:$("bankIfsc").value.trim().toUpperCase(),branch_name:$("bankBranch").value.trim(),updated_at:new Date().toISOString()};
+ const {error}=await db.from("sales_team_payout_details").upsert(payload,{onConflict:"user_id"});
+ message("bankMsg",error?error.message:"Bank details saved securely.",!!error);
+});
+
 async function boot(){
  const {data:{session}}=await db.auth.getSession();
  if(session){await load();return;}
