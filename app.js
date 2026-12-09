@@ -4148,9 +4148,13 @@ async function loadStallApplications() {
   const target = document.getElementById("stallApplicationsList");
   if (!target) return;
   target.textContent = "Loading applications...";
+  const { data: salesTeamRows } = await supabaseClient
+    .from("sales_team_accounts")
+    .select("user_id, member_code, full_name, role");
+  const salesTeamMap = new Map((salesTeamRows || []).map(member => [member.user_id, member]));
   const { data, error } = await supabaseClient
     .from("stall_applications")
-    .select("id, stall_name, owner_name, email, phone, address, status, selected_plan, approval_token, converted_stall_id, created_at")
+    .select("id, stall_name, owner_name, email, phone, address, status, selected_plan, approval_token, converted_stall_id, created_at, salesperson_user_id, team_leader_user_id")
     .order("created_at", { ascending: false });
   if (error) {
     target.textContent = "Unable to load applications: " + error.message;
@@ -4183,7 +4187,14 @@ async function loadStallApplications() {
               ? '<button type="button" onclick="generateOwnerSetupLink(\'' + app.id + '\')">Generate Owner Setup Link After Payment</button><div id="ownerSetupLink-' + app.id + '" class="owner-setup-link-result" aria-live="polite"></div>'
               : '<p>The owner invitation and password setup email has been sent automatically.</p>')
           : ""; 
+    const salesperson = salesTeamMap.get(app.salesperson_user_id);
+    const teamLeader = salesTeamMap.get(app.team_leader_user_id);
+    const attribution = app.salesperson_user_id
+      ? '<p><strong>Registered through:</strong> ' + escapeHtml(salesperson?.member_code || "Salesperson") + ' · ' + escapeHtml(salesperson?.full_name || "Member") +
+        ' <br><strong>Team Leader:</strong> ' + escapeHtml(teamLeader?.member_code || "—") + ' · ' + escapeHtml(teamLeader?.full_name || "—") + '</p>'
+      : '<p><strong>Sales attribution:</strong> Direct / historical registration (no salesperson assigned)</p>';
     return '<article class="stall" style="margin:12px 0"><h3>' + escapeHtml(app.stall_name) + '</h3>' +
+      attribution +
       '<p><strong>Owner:</strong> ' + escapeHtml(app.owner_name) + '</p>' +
       '<p><strong>Email:</strong> ' + escapeHtml(app.email) + '</p>' +
       '<p><strong>WhatsApp:</strong> ' + escapeHtml(app.phone) + '</p>' +
