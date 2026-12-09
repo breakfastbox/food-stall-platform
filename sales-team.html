@@ -292,8 +292,8 @@ async function boot(){
  showAuth();
  if(inviteToken){$("inviteSignup").classList.remove("hidden");$("loginArea").classList.add("hidden");}
 }
-db.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){showPasswordReset();return;}if(session&&!passwordRecoveryMode)setTimeout(()=>load(),0);});
 const passwordRecoveryMode=location.hash.includes("type=recovery")||new URLSearchParams(location.search).get("type")==="recovery";
+db.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){showPasswordReset();return;}if(session&&!passwordRecoveryMode)setTimeout(()=>load(),0);});
 async function boot(){
  const {data:{session}}=await db.auth.getSession();
  if(passwordRecoveryMode){showPasswordReset();return;}
