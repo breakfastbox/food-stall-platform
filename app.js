@@ -2050,8 +2050,11 @@ async function loadOrders(options = {}) {
     // Always load orders for the stall assigned to the signed-in account.
     const assignedStall = (await getCurrentStallContext()).stall;
     const lowStockDiagnostic = document.getElementById("lowStockDiagnostic");
-    if (lowStockDiagnostic) lowStockDiagnostic.textContent = "Order page connected to stall " + assignedStall.name + "; starting stock check…";
-    await refreshOrderPageLowStockAlert(assignedStall.id);
+    if (lowStockDiagnostic) lowStockDiagnostic.textContent = "Order page connected to stall " + assignedStall.name + "; loading orders…";
+    // Stock warnings are secondary; never hold the live order queue while stock is queried.
+    refreshOrderPageLowStockAlert(assignedStall.id).catch(stockError =>
+      console.warn("Background low-stock check failed:", stockError)
+    );
     // Audio resume may wait for a user gesture; never block initial order loading on it.
     restoreOrderSoundAlerts(assignedStall.id).catch(error => console.warn("Sound restore skipped:", error));
     const heading = document.querySelector(".container > p.muted");
@@ -2419,83 +2422,77 @@ async function quickSetPaymentStatus(orderId, status) {
   await loadOrders({ force: true });
 }
 
+const orderStatusUpdatesInProgress = new Set();
+
 async function updateOrderStatus(orderId) {
   const select = document.getElementById("status-" + orderId);
   const message = document.getElementById("ordersMessage");
-
-  if (!select || !message) return;
+  const card = document.querySelector('[data-order-id="' + CSS.escape(orderId) + '"]');
+  if (!select || !message || orderStatusUpdatesInProgress.has(orderId)) return;
 
   const newStatus = select.value;
-  let assignedStallId;
+  const actionButtons = card ? [...card.querySelectorAll("button")] : [];
+  orderStatusUpdatesInProgress.add(orderId);
+  actionButtons.forEach(button => { button.disabled = true; });
+  message.textContent = "Updating order status…";
+
   try {
-    assignedStallId = (await getCurrentStallContext()).stall.id;
-  } catch (contextError) {
-    message.textContent = "Could not verify your stall: " + contextError.message;
-    return;
-  }
+    const assignedStallId = (await getCurrentStallContext()).stall.id;
 
-  if (newStatus === "cancelled") {
-  const confirmed = window.confirm(
-    "Are you sure you want to cancel this order? Any recorded stock deductions will be restored."
-  );
+    if (newStatus === "cancelled") {
+      const confirmed = window.confirm(
+        "Are you sure you want to cancel this order? Any recorded stock deductions will be restored."
+      );
+      if (!confirmed) {
+        await loadOrders({ force: true });
+        return;
+      }
+    }
 
-  if (!confirmed) {
-    await loadOrders();
-    return;
+    let result;
+    if (newStatus === "accepted") {
+      result = await supabaseClient.rpc(
+        "accept_order_and_deduct_stock",
+        { p_order_id: orderId }
+      );
+    } else if (newStatus === "cancelled") {
+      result = await supabaseClient.rpc(
+        "cancel_order_and_restore_stock",
+        { p_order_id: orderId }
+      );
+    } else {
+      result = await supabaseClient
+        .from("orders")
+        .update({ order_status: newStatus })
+        .eq("id", orderId)
+        .eq("stall_id", assignedStallId)
+        .select("id");
+    }
+
+    if (result.error) throw result.error;
+    if (!result.data || (Array.isArray(result.data) && result.data.length === 0)) {
+      throw new Error("The order was not changed. It may already have been updated. Refresh and check its current status.");
+    }
+
+    stopPendingOrderAlert(orderId);
+    window.foodStallNewOrderIds.delete(orderId);
+    message.textContent = newStatus === "accepted"
+      ? "Order accepted and stock deduction completed."
+      : newStatus === "cancelled"
+        ? "Order cancelled and stock restored."
+        : "Order status updated successfully.";
+    await loadOrders({ force: true });
+  } catch (error) {
+    console.error("Could not update order status:", error);
+    message.textContent = "Unable to update order: " + (error.message || "Please retry.");
+    try { await loadOrders({ force: true }); } catch (refreshError) {
+      console.warn("Could not refresh order after update failure:", refreshError);
+    }
+  } finally {
+    orderStatusUpdatesInProgress.delete(orderId);
+    actionButtons.forEach(button => { button.disabled = false; });
   }
 }
-  message.textContent = "Updating order status...";
-console.log("Saving order:", orderId, "New status:", newStatus);
-console.log("Current user:", (await supabaseClient.auth.getUser()).data.user?.id);
-let result;
-
-if (newStatus === "accepted") {
-  result = await supabaseClient.rpc(
-    "accept_order_and_deduct_stock",
-    { p_order_id: orderId }
-  );
-
-} else if (newStatus === "cancelled") {
-  result = await supabaseClient.rpc(
-    "cancel_order_and_restore_stock",
-    { p_order_id: orderId }
-  );
-
-} else {
-  result = await supabaseClient
-    .from("orders")
-    .update({ order_status: newStatus })
-    .eq("id", orderId)
-    .eq("stall_id", assignedStallId)
-    .select("id");
-}
-
-  if (result.error) {
-    console.error("Could not update order:", result.error);
-    message.textContent =
-      "Unable to update order: " + result.error.message;
-    return;
-  }
-
-  if (!result.data || result.data.length === 0) {
-    message.textContent =
-      "Order was not changed. Check your permissions or current order status.";
-    await loadOrders();
-    return;
-  }
-
-  message.textContent =
-  newStatus === "accepted"
-    ? "Order accepted and stock deduction completed!"
-    : newStatus === "cancelled"
-      ? result.data
-      : "Order status updated successfully!";
-
-  stopPendingOrderAlert(orderId);
-  window.foodStallNewOrderIds.delete(orderId);
-  await loadOrders({ force: true });
-}
-
 
 
 async function loadCategoriesForEditing() {
