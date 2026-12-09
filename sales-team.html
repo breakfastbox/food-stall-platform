@@ -168,7 +168,7 @@ $("showInviteLogin").addEventListener("click",()=>{$("inviteSignup").classList.a
 $("signinForm").addEventListener("submit",async e=>{e.preventDefault();message("authMsg","Signing in…");const {error}=await db.auth.signInWithPassword({email:$("inEmail").value.trim(),password:$("inPassword").value});if(error){message("authMsg",error.message,true);return;}await load();});
 function showPasswordReset(){ $("workspace").classList.add("hidden");$("authCard").classList.remove("hidden");$("inviteSignup").classList.add("hidden");$("loginArea").classList.add("hidden");$("resetPasswordArea").classList.remove("hidden");$("pageTitle").textContent="Reset your password";$("pageSubtitle").textContent="Create a new password for your Sales Partner account.";message("authMsg","");}
 $("resetPasswordForm").addEventListener("submit",async e=>{e.preventDefault();const password=$("newPassword").value;if(password.length<8){message("authMsg","Password must contain at least 8 characters.",true);return;}if(password!==$("confirmNewPassword").value){message("authMsg","The passwords do not match.",true);return;}const btn=$("resetPasswordForm").querySelector("button");btn.disabled=true;message("authMsg","Updating your password…");try{const {error}=await db.auth.updateUser({password});if(error)throw error;await db.auth.signOut();$("resetPasswordArea").classList.add("hidden");$("loginArea").classList.remove("hidden");$("inviteSignup").classList.add("hidden");$("inEmail").value="";$("inPassword").value="";message("authMsg","Password updated successfully. Now reopen your original Team Leader invitation link and sign in with your new password.");}catch(err){message("authMsg",err.message,true);}finally{btn.disabled=false;}});
-$("forgotPassword").addEventListener("click",async()=>{const email=$("inEmail").value.trim();if(!email){message("authMsg","Enter your email address first.",true);return;}const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});message("authMsg",error?error.message:"Password reset link sent. Check your inbox.");});
+$("forgotPassword").addEventListener("click",async()=>{const email=$("inEmail").value.trim();if(!email){message("authMsg","Enter your email address first.",true);return;}const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+"?recovery=1"});message("authMsg",error?error.message:"Password reset link sent. Check your inbox.");});
 $("logout").addEventListener("click",async()=>{await db.auth.signOut();location.href="sales-team.html";});
 async function createInvite(role,email,leaderId,targetBox,msgBox){message(msgBox,"Creating secure invitation…");try{const data=await invoke("create-sales-team-invite",{intended_role:role,email:email||null,team_leader_user_id:leaderId||null});$(targetBox).innerHTML='<div class="linkbox"><code>'+esc(data.invite_url)+'</code><button class="btn secondary copy-link" type="button">Copy link</button></div><p class="note">This invitation expires in '+esc(data.expires_in_days)+' days and can be used once.</p>';$ (targetBox).querySelector(".copy-link").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(data.invite_url);message(msgBox,"Invitation link copied.");}catch{message(msgBox,"Copy failed. Select and copy the link above.",true);}});message(msgBox,"Invitation created.");}catch(err){message(msgBox,err.message,true);}}
 $("inviteLeaderBtn").addEventListener("click",()=>createInvite("team_leader",$("leaderInviteEmail").value.trim(),null,"leaderInviteLink","leaderInviteMsg"));
@@ -178,6 +178,7 @@ $("refreshLeader").addEventListener("click",loadLeader);
 $("refreshSales").addEventListener("click",loadSales);
 
 async function load(){
+ if(passwordRecoveryMode){showPasswordReset();return;}
  const {data:{user},error}=await db.auth.getUser();if(error||!user){showAuth();return;}currentUser=user;
  const {data:adminProfile}=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();isAdmin=adminProfile?.role==="admin";
  if(isAdmin){account=null;showWorkspace();$("pageTitle").textContent="Platform Admin · Sales Organisation";$("pageSubtitle").textContent="Manage Team Leaders, salespeople and stall attribution across the platform.";$("welcome").textContent="Welcome, Platform Admin";$("memberInfo").textContent="Full access to the sales organisation";$("adminPanel").classList.remove("hidden");$("leaderPanel").classList.add("hidden");$("salesPanel").classList.add("hidden");$("pendingCard").classList.add("hidden");$("notice").textContent="You control Team Leader approval and the complete sales hierarchy.";await loadAdmin();return;}
@@ -292,8 +293,9 @@ async function boot(){
  showAuth();
  if(inviteToken){$("inviteSignup").classList.remove("hidden");$("loginArea").classList.add("hidden");}
 }
-const passwordRecoveryMode=location.hash.includes("type=recovery")||new URLSearchParams(location.search).get("type")==="recovery";
-db.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){showPasswordReset();return;}if(session&&!passwordRecoveryMode)setTimeout(()=>load(),0);});
+const recoveryParams=new URLSearchParams(location.search);
+const passwordRecoveryMode=location.hash.includes("type=recovery")||recoveryParams.get("type")==="recovery"||recoveryParams.get("recovery")==="1";
+db.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"||passwordRecoveryMode){showPasswordReset();return;}if(session)setTimeout(()=>load(),0);});
 async function boot(){
  const {data:{session}}=await db.auth.getSession();
  if(passwordRecoveryMode){showPasswordReset();return;}
