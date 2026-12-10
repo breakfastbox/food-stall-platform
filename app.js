@@ -4153,7 +4153,7 @@ async function generateSubscriptionPaymentLink(applicationId) {
     if (error || !data?.success || !data.url) throw new Error(data?.error || error?.message || "Could not create payment link.");
     result.innerHTML = '<p>Secure payment link created. It expires in 72 hours.</p>' +
       '<input type="text" readonly id="subscriptionPaymentLinkInput-' + applicationId + '" value="' + escapeHtml(data.url) + '" style="width:100%;box-sizing:border-box">' +
-      '<button type="button" onclick="copySubscriptionPaymentLink(\\'' + applicationId + '\\')">Copy Payment Link</button>';
+      '<button type="button" onclick="copySubscriptionPaymentLink(\'' + applicationId + '\')">Copy Payment Link</button>';
   } catch (error) {
     result.textContent = error.message || "Could not create payment link.";
   }
@@ -4283,7 +4283,7 @@ async function loadStallApplications() {
               ? '<p>10-day trial is active and customer ordering is enabled.</p>'
               : '<p>Paid account is prepared but remains suspended until you record the verified subscription payment.</p>') +
             (app.selected_plan === "paid"
-              ? '<button type="button" onclick="generateSubscriptionPaymentLink(\\'' + app.id + '\\')">Generate Payment Link</button><div id="subscriptionPaymentLink-' + app.id + '" class="owner-setup-link-result" aria-live="polite"></div><button type="button" onclick="generateOwnerSetupLink(\\'' + app.id + '\\')">Generate Owner Setup Link After Payment</button><div id="ownerSetupLink-' + app.id + '" class="owner-setup-link-result" aria-live="polite"></div>'
+              ? '<button type="button" onclick="generateSubscriptionPaymentLink(\'' + app.id + '\')">Generate Payment Link</button><div id="subscriptionPaymentLink-' + app.id + '" class="owner-setup-link-result" aria-live="polite"></div><button type="button" onclick="generateOwnerSetupLink(\'' + app.id + '\')">Generate Owner Setup Link After Payment</button><div id="ownerSetupLink-' + app.id + '" class="owner-setup-link-result" aria-live="polite"></div>'
               : '<p>The owner invitation and password setup email has been sent automatically.</p>')
           : ""; 
     const paymentRequestHtml = (requestsByApplication.get(app.id) || []).map(request => {
