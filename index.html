@@ -122,7 +122,19 @@
         </div>
       </section>
 
-      <section class="panel subscription-panel">
+      <section class="panel" id="subscriptionPaymentSettingsPanel">
+<h2>Subscription Payment Details</h2><p>These details are shown to owners on the payment page. You can change them here later.</p>
+<div class="payment-form-grid">
+<div class="form-field"><label for="platformPaymentUpi">UPI ID</label><input id="platformPaymentUpi" type="text" value="9820291302@upi"></div>
+<div class="form-field"><label for="platformPaymentHolder">Account holder</label><input id="platformPaymentHolder" type="text" value="Food Stall Platform"></div>
+<div class="form-field"><label for="platformPaymentBank">Bank name</label><input id="platformPaymentBank" type="text" value="Central Bank of India"></div>
+<div class="form-field"><label for="platformPaymentAccount">Account number</label><input id="platformPaymentAccount" type="text" value="5915371914"></div>
+<div class="form-field"><label for="platformPaymentIfsc">IFSC</label><input id="platformPaymentIfsc" type="text" value="CBIN0283531"></div>
+<div class="form-field"><label for="platformPaymentFee">Monthly fee (₹)</label><input id="platformPaymentFee" type="number" min="1" step="1" value="499"></div>
+</div><button type="button" class="button-primary" onclick="saveSubscriptionPaymentSettings()">Save Payment Details</button>
+<p id="subscriptionPaymentSettingsMessage" role="status" aria-live="polite"></p></section>
+
+<section class="panel subscription-panel">
         <div class="panel-header subscription-heading">
           <div>
             <span class="section-eyebrow">BILLING &amp; COLLECTIONS</span>
@@ -205,7 +217,7 @@
               <p>Saving this payment will activate the selected stall for the dates above.</p>
               <button class="button-primary" type="button" onclick="recordSubscriptionPayment()">Save Payment &amp; Activate</button>
             </div>
-            <p id="subscriptionPaymentMessage" class="payment-message" role="status" aria-live="polite"></p>
+            <input type="hidden" id="subscriptionPaymentRequestId" value=""><p id="subscriptionPaymentMessage" class="payment-message" role="status" aria-live="polite"></p>
           </div>
 
           <aside class="payment-history-card">
