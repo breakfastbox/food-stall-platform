@@ -222,12 +222,48 @@ async function loadAdmin(){
 }
 function renderLeaders(){
  $("leaderList").innerHTML=leaders.map(m=>'<article class="member" data-id="'+esc(m.user_id)+'"><div class="member-head"><div><h4>'+esc(m.full_name)+' · '+esc(m.member_code||"ID pending")+'</h4><div class="note">'+esc(m.email)+' · '+esc(m.mobile)+'</div><div class="note">Area: '+esc(m.working_area||"Not supplied")+' · Qualification: '+esc(m.qualification||"Not supplied")+'</div></div><div>'+statusPill(m.application_status)+' '+statusPill(m.approval_status)+'</div></div><div class="review-grid"><div class="field"><label>Full name</label><input data-field="full_name" maxlength="120"></div><div class="field"><label>Mobile</label><input data-field="mobile" maxlength="20"></div><div class="field"><label>Government address</label><textarea data-field="government_address" maxlength="1000"></textarea></div><div class="field"><label>Working area</label><input data-field="working_area" maxlength="250"></div><div class="field"><label>Qualification</label><input data-field="qualification" maxlength="150"></div></div><div class="review-grid"><div class="field"><label>Application</label><select data-key="application_status"><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div><div class="field"><label>Portal access</label><select data-key="approval_status"><option value="pending">Pending</option><option value="approved">Approved</option><option value="suspended">Suspended</option></select></div><div class="field"><label>Address proof</label><select data-key="address_proof_status"><option value="not_verified">Not verified</option><option value="verified">Verified</option></select></div><div class="field"><label>Photo ID</label><select data-key="photo_id_status"><option value="not_verified">Not verified</option><option value="verified">Verified</option></select></div></div><button class="btn save-member" type="button">Save Team Leader review</button><span class="note result"></span></article>').join("")||'<p class="muted">No Team Leader applications yet. Use Invite Team Leader to begin.</p>';
- $("leaderList").querySelectorAll(".member").forEach(card=>{const m=leaders.find(x=>x.user_id===card.dataset.id);card.querySelectorAll("select").forEach(s=>s.value=m[s.dataset.key]||"pending");card.querySelectorAll("[data-field]").forEach(el=>el.value=m[el.dataset.field]||"");card.querySelector(".save-member").addEventListener("click",()=>saveMember(card,m,true));});
+ $("leaderList").querySelectorAll(".member").forEach(card=>{
+  const m=leaders.find(x=>x.user_id===card.dataset.id);
+  card.querySelectorAll("select").forEach(s=>s.value=m[s.dataset.key]||"pending");
+  const fields=[...card.querySelectorAll("[data-field]")];
+  fields.forEach(el=>{el.value=m[el.dataset.field]||"";el.disabled=true;});
+  const save=card.querySelector(".save-member");save.disabled=true;
+  const edit=document.createElement("button");edit.type="button";edit.className="btn secondary";edit.textContent="Edit details";
+  edit.addEventListener("click",()=>{const editing=fields.some(el=>el.disabled);fields.forEach(el=>el.disabled=!editing);save.disabled=!editing;edit.textContent=editing?"Cancel edit":"Edit details";});
+  const access=document.createElement("button");access.type="button";access.className="btn "+(m.approval_status==="suspended"?"":"danger");access.textContent=m.approval_status==="suspended"?"Reactivate access":"Suspend access";
+  access.addEventListener("click",()=>toggleMemberAccess(m,card,true));
+  const actions=document.createElement("div");actions.className="toolbar";actions.style.marginTop="12px";save.parentNode.insertBefore(actions,save);actions.append(edit,access,save);
+  save.addEventListener("click",()=>saveMember(card,m,true));
+ });
 }
 function renderAdminSalespeople(sales){
  const opts='<option value="">Unassigned</option>'+leaders.filter(l=>l.approval_status==="approved"&&l.application_status==="approved").map(l=>'<option value="'+esc(l.user_id)+'">'+esc(l.member_code+" · "+l.full_name)+'</option>').join("");
  $("adminSalespeople").innerHTML=sales.map(m=>'<article class="member" data-id="'+esc(m.user_id)+'"><div class="member-head"><div><h4>'+esc(m.full_name)+' · '+esc(m.member_code||"ID pending")+'</h4><div class="note">'+esc(m.email)+' · '+esc(m.mobile)+' · '+esc(m.working_area||"")+'</div></div><div>'+statusPill(m.application_status)+' '+statusPill(m.approval_status)+'</div></div><div class="review-grid"><div class="field"><label>Full name</label><input data-field="full_name" maxlength="120"></div><div class="field"><label>Mobile</label><input data-field="mobile" maxlength="20"></div><div class="field"><label>Government address</label><textarea data-field="government_address" maxlength="1000"></textarea></div><div class="field"><label>Working area</label><input data-field="working_area" maxlength="250"></div><div class="field"><label>Qualification</label><input data-field="qualification" maxlength="150"></div></div><div class="review-grid"><div class="field"><label>Application</label><select data-key="application_status"><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div><div class="field"><label>Portal access</label><select data-key="approval_status"><option value="pending">Pending</option><option value="approved">Approved</option><option value="suspended">Suspended</option></select></div><div class="field"><label>Assigned Team Leader</label><select data-key="team_leader_user_id">'+opts+'</select></div><div class="field"><label>Address proof</label><select data-key="address_proof_status"><option value="not_verified">Not verified</option><option value="verified">Verified</option></select></div><div class="field"><label>Photo ID</label><select data-key="photo_id_status"><option value="not_verified">Not verified</option><option value="verified">Verified</option></select></div></div><button class="btn save-member" type="button">Save salesperson</button><span class="note result"></span></article>').join("")||'<p class="muted">No salesperson applications yet.</p>';
- $("adminSalespeople").querySelectorAll(".member").forEach(card=>{const m=sales.find(x=>x.user_id===card.dataset.id);card.querySelectorAll("select").forEach(s=>s.value=m[s.dataset.key]||"");card.querySelectorAll("[data-field]").forEach(el=>el.value=m[el.dataset.field]||"");card.querySelector(".save-member").addEventListener("click",()=>saveMember(card,m,false));});
+ $("adminSalespeople").querySelectorAll(".member").forEach(card=>{
+  const m=sales.find(x=>x.user_id===card.dataset.id);
+  card.querySelectorAll("select").forEach(s=>s.value=m[s.dataset.key]||"");
+  const fields=[...card.querySelectorAll("[data-field]")];
+  fields.forEach(el=>{el.value=m[el.dataset.field]||"";el.disabled=true;});
+  const save=card.querySelector(".save-member");save.disabled=true;
+  const edit=document.createElement("button");edit.type="button";edit.className="btn secondary";edit.textContent="Edit details";
+  edit.addEventListener("click",()=>{const editing=fields.some(el=>el.disabled);fields.forEach(el=>el.disabled=!editing);save.disabled=!editing;edit.textContent=editing?"Cancel edit":"Edit details";});
+  const access=document.createElement("button");access.type="button";access.className="btn "+(m.approval_status==="suspended"?"":"danger");access.textContent=m.approval_status==="suspended"?"Reactivate access":"Suspend access";
+  access.addEventListener("click",()=>toggleMemberAccess(m,card,false));
+  const actions=document.createElement("div");actions.className="toolbar";actions.style.marginTop="12px";save.parentNode.insertBefore(actions,save);actions.append(edit,access,save);
+  save.addEventListener("click",()=>saveMember(card,m,false));
+ });
+}
+async function toggleMemberAccess(m,card,isLeader){
+ const suspend=m.approval_status!=="suspended";
+ const action=suspend?"Suspend":"Reactivate";
+ if(!confirm(action+" portal access for "+m.full_name+"?"+(suspend?(m.role==="team_leader"?" Their salespeople and stalls will be released to Admin until reassigned.":" Their stalls will remain under their Team Leader, with no salesperson assigned."):" Existing stalls will not be reassigned automatically.")))return;
+ const result=card.querySelector(".result");result.textContent=action+"ing access…";
+ try{
+  const {data,error}=await db.rpc("manage_sales_team_access",{target_user_id:m.user_id,suspend_access:suspend});
+  if(error)throw error;
+  result.textContent="Access "+(suspend?"suspended":"reactivated")+".";
+  await loadAdmin();
+ }catch(err){result.textContent=err.message;result.classList.add("error");}
 }
 async function saveMember(card,m,isLeader){
  const patch={};card.querySelectorAll("select").forEach(s=>patch[s.dataset.key]=s.value);card.querySelectorAll("[data-field]").forEach(el=>patch[el.dataset.field]=el.value.trim());
