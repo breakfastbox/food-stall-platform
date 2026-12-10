@@ -257,7 +257,7 @@ async function loadLeader(){
   const access=document.createElement("button");access.type="button";access.className="btn "+(m.approval_status==="suspended"?"":"danger");
   access.textContent=m.approval_status==="suspended"?"Reactivate access":"Suspend access";
   access.addEventListener("click",async()=>{if(!confirm((m.approval_status==="suspended"?"Reactivate":"Suspend")+" portal access for "+m.full_name+"?"))return;card.querySelector('[data-key="approval_status"]').value=m.approval_status==="suspended"?"approved":"suspended";await saveLeaderMember(card,m);});
-  const actions=document.createElement("div");actions.className="toolbar";actions.style.marginTop="12px";actions.append(edit,access,save);save.parentNode.insertBefore(actions,save);actions.appendChild(save);
+  const actions=document.createElement("div");actions.className="toolbar";actions.style.marginTop="12px";save.parentNode.insertBefore(actions,save);actions.append(edit,access,save);
   save.addEventListener("click",()=>saveLeaderMember(card,m));
  });
  renderStalls("leaderStalls",stalls||[],[...members,account]);
