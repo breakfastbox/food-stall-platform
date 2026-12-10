@@ -262,7 +262,7 @@ async function toggleMemberAccess(m,card,isLeader){
   const {data,error}=await db.rpc("manage_sales_team_access",{target_user_id:m.user_id,suspend_access:suspend});
   if(error)throw error;
   result.textContent="Access "+(suspend?"suspended":"reactivated")+".";
-  await loadAdmin();
+  if(isLeader)await loadLeader();else await loadAdmin();
  }catch(err){result.textContent=err.message;result.classList.add("error");}
 }
 async function saveMember(card,m,isLeader){
@@ -292,7 +292,7 @@ async function loadLeader(){
   edit.addEventListener("click",()=>{const fields=[...card.querySelectorAll("[data-field]")];const editing=fields.some(el=>el.disabled);fields.forEach(el=>el.disabled=!editing);save.disabled=!editing;edit.textContent=editing?"Cancel edit":"Edit details";});
   const access=document.createElement("button");access.type="button";access.className="btn "+(m.approval_status==="suspended"?"":"danger");
   access.textContent=m.approval_status==="suspended"?"Reactivate access":"Suspend access";
-  access.addEventListener("click",async()=>{if(!confirm((m.approval_status==="suspended"?"Reactivate":"Suspend")+" portal access for "+m.full_name+"?"))return;card.querySelector('[data-key="approval_status"]').value=m.approval_status==="suspended"?"approved":"suspended";await saveLeaderMember(card,m);});
+  access.addEventListener("click",()=>toggleMemberAccess(m,card,true));
   const actions=document.createElement("div");actions.className="toolbar";actions.style.marginTop="12px";save.parentNode.insertBefore(actions,save);actions.append(edit,access,save);
   save.addEventListener("click",()=>saveLeaderMember(card,m));
  });
