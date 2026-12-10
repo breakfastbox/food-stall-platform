@@ -5,7 +5,7 @@
 <p>Register your stall in a few steps. A 10-day free trial starts automatically after registration. Paid accounts are activated after subscription payment is verified.</p>
 <form id="applicationForm">
 <p id="salesReferralNotice" style="display:none;padding:10px 12px;border-radius:9px;background:#eef6ff;color:#214b70"></p>
-<button class="button-secondary" id="testReferralButton" type="button" style="display:none;margin:8px 0">Test referral link (no registration)</button><p id="referralTestResult" role="status" aria-live="polite"></p>
+<button class="button-secondary" id="testReferralButton" type="button" style="display:none;margin:8px 0">Preview referral attribution (no registration)</button><p id="referralTestResult" role="status" aria-live="polite"></p>
 <div class="form-field"><label for="stall_name">Stall name *</label><input id="stall_name" maxlength="100" required></div>
 <div class="form-field"><label for="owner_name">Owner full name *</label><input id="owner_name" maxlength="100" required></div>
 <div class="form-field"><label for="email">Email address (login) *</label><input id="email" type="email" maxlength="254" required></div>
@@ -26,7 +26,7 @@ if(salesReferralCode){
   const notice=document.getElementById("salesReferralNotice");
   const testButton=document.getElementById("testReferralButton");
   notice.style.display="block";
-  notice.textContent="Salesperson referral link found. Verify the salesperson and Team Leader without submitting a registration."; 
+  notice.textContent="Referral link found. Preview which Salesperson and Team Leader will receive credit. This check does not submit a registration."; 
   testButton.style.display="inline-block";
   testButton.addEventListener("click",async()=>{
     const result=document.getElementById("referralTestResult");
@@ -36,7 +36,7 @@ if(salesReferralCode){
       const {data,error}=await client.functions.invoke("submit-stall-application",{body:{mode:"validate_referral",salesperson_code:salesReferralCode}});
       if(error)throw new Error(data?.error||error.message);
       if(!data?.success)throw new Error(data?.error||"Referral verification failed.");
-      result.textContent="Referral verified ✓ Salesperson: "+data.salesperson_member_code+" · Team Leader: "+data.team_leader_member_code+". No stall or application was created."; 
+      result.textContent="Attribution preview confirmed ✓ This link will credit Salesperson: "+data.salesperson_member_code+" and Team Leader: "+data.team_leader_member_code+" when a real registration is completed. No stall, application, or owner account was created."; 
     }catch(err){result.textContent="Referral check failed: "+err.message;}
     finally{testButton.disabled=false;}
   });
