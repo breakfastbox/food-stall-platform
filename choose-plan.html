@@ -4,12 +4,67 @@
 <h1>Food Stall Platform</h1><h2>Choose Your Subscription</h2><p>Your application has been accepted. Select how you would like to begin.</p>
 <div class="panel"><h3>7-Day Free Trial</h3><p>Explore the full platform with customer ordering enabled for 7 days.</p><button class="button-primary" id="trialButton" type="button">Choose Free Trial</button></div>
 <div class="panel"><h3>Paid Subscription</h3><p>₹499/month. Choose this option to proceed with payment. Your account will be activated after payment is received and verified by the Platform Admin.</p><button class="button-primary" id="paidButton" type="button">Choose Paid Subscription</button></div>
-<p id="planMessage" role="status" aria-live="polite"></p></main>
+<p id="planMessage" role="status" aria-live="polite"></p>
+<section id="paymentSection" class="panel" style="display:none;text-align:left">
+<h3>Subscription payment details</h3><p>Amount: <strong id="monthlyFee">₹499</strong></p>
+<p>Account holder: <strong id="holderValue"></strong></p>
+<p>UPI ID: <strong id="upiValue"></strong></p>
+<hr><h4>Bank Transfer</h4>
+<p>Bank: <strong id="bankValue"></strong></p><p>Account number: <strong id="accountValue"></strong></p><p>IFSC: <strong id="ifscValue"></strong></p>
+<p>After paying, submit the transaction reference below. Your subscription will remain inactive until the Platform Admin verifies the payment.</p>
+<div id="paymentForm">
+<label for="paymentMethod">Payment method</label><select id="paymentMethod"><option value="upi">UPI</option><option value="bank_transfer">Bank Transfer</option></select>
+<label for="transactionReference">UPI transaction ID / bank reference *</label><input id="transactionReference" maxlength="150" placeholder="Enter transaction reference" required>
+<label for="payerName">Payer name</label><input id="payerName" maxlength="120" placeholder="Name used for payment">
+<label for="paidAt">Payment date</label><input id="paidAt" type="date" required>
+<label for="paymentNotes">Additional note (optional)</label><textarea id="paymentNotes" maxlength="1000" rows="2"></textarea>
+<button class="button-primary" id="submitPaymentButton" type="button">Submit Payment Details</button>
+</div><p id="paymentMessage" role="status" aria-live="polite"></p></section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const client=window.supabase.createClient("https://anlgfcltudysjnsipsmd.supabase.co","sb_publishable_x6V-O5rj20gGsoJSlbTsBw_kVuICTBv");
 const token=new URLSearchParams(location.search).get("token");let busy=false;
-async function choose(plan){const msg=document.getElementById("planMessage");if(!token){msg.textContent="This link is incomplete. Please contact the Platform Admin.";return;}if(busy)return;busy=true;document.getElementById("trialButton").disabled=true;document.getElementById("paidButton").disabled=true;msg.textContent="Saving your selection...";
-try{const {data,error}=await client.functions.invoke("choose-stall-plan",{body:{token,plan}});if(error)throw new Error(data?.error||error.message);msg.textContent=plan==="trial"?"Free trial selected. Your choice has been recorded. The Platform Admin will contact you on WhatsApp to complete account setup.":"Paid subscription selected. Your choice has been recorded. The Platform Admin will contact you on WhatsApp with payment instructions. Your account will be activated after payment is verified.";}
-catch(e){msg.textContent=e.message;document.getElementById("trialButton").disabled=false;document.getElementById("paidButton").disabled=false;busy=false;}}
-document.getElementById("trialButton").addEventListener("click",()=>choose("trial"));document.getElementById("paidButton").addEventListener("click",()=>choose("paid"));
+let selectedPaymentSettings=null;
+function showPaymentForm(settings){
+ selectedPaymentSettings=settings;
+ const section=document.getElementById("paymentSection");
+ section.style.display="block";
+ document.getElementById("monthlyFee").textContent="₹"+Number(settings.monthly_fee||499).toFixed(0);
+ document.getElementById("upiValue").textContent=settings.upi_id;
+ document.getElementById("holderValue").textContent=settings.account_holder_name;
+ document.getElementById("bankValue").textContent=settings.bank_name;
+ document.getElementById("accountValue").textContent=settings.account_number;
+ document.getElementById("ifscValue").textContent=settings.ifsc_code;
+}
+async function choose(plan){
+ const msg=document.getElementById("planMessage");
+ if(!token){msg.textContent="This link is incomplete. Please contact the Platform Admin.";return;}
+ if(busy)return;busy=true;document.getElementById("trialButton").disabled=true;document.getElementById("paidButton").disabled=true;msg.textContent="Saving your selection...";
+ try{
+  const {data,error}=await client.functions.invoke("choose-stall-plan",{body:{token,plan}});
+  if(error)throw new Error(data?.error||error.message);
+  if(plan==="trial"){msg.textContent="Free trial selected. Your choice has been recorded. The Platform Admin will process your trial account.";document.getElementById("paymentSection").style.display="none";}
+  else{msg.textContent="Paid subscription selected. Pay ₹"+Number(data.settings.monthly_fee||499).toFixed(0)+" using one of the methods below, then submit your transaction reference.";showPaymentForm(data.settings);document.getElementById("paidButton").disabled=false;}
+ }catch(e){msg.textContent=e.message;document.getElementById("trialButton").disabled=false;document.getElementById("paidButton").disabled=false;}
+ finally{busy=false;}
+}
+async function submitPayment(){
+ const msg=document.getElementById("paymentMessage");
+ const payment_method=document.getElementById("paymentMethod").value;
+ const transaction_reference=document.getElementById("transactionReference").value.trim();
+ const payer_name=document.getElementById("payerName").value.trim();
+ const paid_at=document.getElementById("paidAt").value;
+ const notes=document.getElementById("paymentNotes").value.trim();
+ if(transaction_reference.length<4){msg.textContent="Enter your UPI transaction ID or bank reference.";return;}
+ const button=document.getElementById("submitPaymentButton");button.disabled=true;msg.textContent="Submitting payment details...";
+ try{
+  const {data,error}=await client.functions.invoke("submit-subscription-payment",{body:{token,payment_method,transaction_reference,payer_name,paid_at,notes}});
+  if(error)throw new Error(data?.error||error.message);
+  msg.textContent=data.message;
+  document.getElementById("paymentForm").style.display="none";
+ }catch(e){msg.textContent=e.message;button.disabled=false;}
+}
+document.getElementById("trialButton").addEventListener("click",()=>choose("trial"));
+document.getElementById("paidButton").addEventListener("click",()=>choose("paid"));
+document.getElementById("submitPaymentButton").addEventListener("click",submitPayment);
+document.getElementById("paidAt").value=new Date().toISOString().slice(0,10);
 </script></body></html>
