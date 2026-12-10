@@ -963,7 +963,7 @@ async function useSubscriptionPaymentRequest(requestId,stallId) {
   document.getElementById("subscriptionPaymentRequestId").value=request.id;
   await loadSubscriptionPayments();
   document.getElementById("subscriptionPaymentMessage").textContent="Payment request loaded. Verify the payment before clicking Save Payment & Activate.";
-  document.getElementById("subscriptionPaymentSettingsPanel").scrollIntoView({behavior:"smooth",block:"start"});
+  document.querySelector(".subscription-panel")?.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
 async function loadSubscriptionPaymentStalls(stalls) {
@@ -4358,6 +4358,7 @@ if (window.location.pathname.endsWith("index.html") || window.location.pathname.
       try { await identifyAdminPushUser(); } catch (pushError) { console.warn('Admin push identity is not ready yet:', pushError); }
       await loadStalls();
       await loadStallApplications();
+      await loadSubscriptionPaymentSettings();
     } catch (error) {
       console.error("Admin session restore failed:", error);
       dashboard.style.display = "none";
