@@ -951,18 +951,40 @@ async function saveSubscriptionPaymentSettings() {
   const {error}=await supabaseClient.from("subscription_payment_settings").update(values).eq("id",true);
   message.textContent=error?"Could not save: "+error.message:"Payment details saved. Owners will see the updated details.";
 }
+async function verifySubscriptionPaymentRequest(requestId, decision) {
+  if (!["verified", "rejected"].includes(decision)) return;
+  const promptText = decision === "verified"
+    ? "Confirm that you checked your bank/UPI account and independently confirmed receipt of this ₹499 payment?"
+    : "Reject this payment submission? The stall will remain suspended.";
+  if (!window.confirm(promptText)) return;
+  const { data, error } = await supabaseClient.rpc("verify_subscription_payment_request", {
+    p_request_id: requestId, p_decision: decision, p_admin_notes: null
+  });
+  if (error || !data) {
+    alert("Could not update payment verification: " + (error?.message || "Please refresh and try again."));
+    return;
+  }
+  await loadStallApplications();
+  alert(decision === "verified"
+    ? "Payment marked Verified. Load the verified request into the payment form to activate the stall."
+    : "Payment submission rejected. The stall remains suspended.");
+}
+
 async function useSubscriptionPaymentRequest(requestId,stallId) {
-  const {data:request,error}=await supabaseClient.from("subscription_payment_requests").select("id,amount,payment_method,transaction_reference,paid_at").eq("id",requestId).maybeSingle();
+  const {data:request,error}=await supabaseClient.from("subscription_payment_requests")
+    .select("id,amount,payment_method,transaction_reference,paid_at,status,verified_at")
+    .eq("id",requestId).maybeSingle();
   if(error||!request){alert("Could not load this payment request.");return;}
-  const stallSelect=document.getElementById("subscriptionPaymentStall");
-  stallSelect.value=stallId;
+  document.getElementById("subscriptionPaymentStall").value=stallId;
   document.getElementById("subscriptionPaymentAmount").value=String(request.amount);
   document.getElementById("subscriptionPaymentMethod").value=request.payment_method;
   document.getElementById("subscriptionPaymentDate").value=request.paid_at;
   document.getElementById("subscriptionPaymentReference").value=request.transaction_reference;
   document.getElementById("subscriptionPaymentRequestId").value=request.id;
   await loadSubscriptionPayments();
-  document.getElementById("subscriptionPaymentMessage").textContent="Payment request loaded. Verify the payment before clicking Save Payment & Activate.";
+  document.getElementById("subscriptionPaymentMessage").textContent=request.status === "verified" && request.verified_at
+    ? "Verified payment request loaded. Check the dates, then click Save Payment & Activate."
+    : "This request is not verified yet. Verify the payment from its application card before activation.";
   document.querySelector(".subscription-panel")?.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
@@ -1106,30 +1128,22 @@ async function recordSubscriptionPayment() {
   message.textContent = "Saving payment...";
 
   try {
-    const { data, error } = await supabaseClient.rpc("record_subscription_payment", {
-      p_stall_id: stallId,
-      p_amount: amount,
-      p_payment_method: method,
-      p_transaction_reference: reference,
-      p_paid_at: paidAt,
-      p_period_start: periodStart,
-      p_period_end: periodEnd,
-      p_notes: notes
-    });
-
+    const requestId = document.getElementById("subscriptionPaymentRequestId")?.value;
+    const rpcArgs = {
+      p_stall_id: stallId, p_amount: amount, p_payment_method: method,
+      p_transaction_reference: reference, p_paid_at: paidAt,
+      p_period_start: periodStart, p_period_end: periodEnd, p_notes: notes
+    };
+    const { data, error } = requestId
+      ? await supabaseClient.rpc("record_subscription_payment", { ...rpcArgs, p_payment_request_id: requestId })
+      : await supabaseClient.rpc("record_subscription_payment", rpcArgs);
     if (error) throw error;
     if (!data) throw new Error("The payment was not saved. Please refresh and check the history.");
 
     document.getElementById("subscriptionPaymentAmount").value = "499";
     document.getElementById("subscriptionPaymentReference").value = "";
     document.getElementById("subscriptionPaymentNotes").value = "";
-    const requestId = document.getElementById("subscriptionPaymentRequestId")?.value;
-    if (requestId) {
-      await supabaseClient.from("subscription_payment_requests").update({
-        status: "recorded", converted_stall_id: stallId, reviewed_at: new Date().toISOString()
-      }).eq("id", requestId).eq("status", "pending");
-      document.getElementById("subscriptionPaymentRequestId").value = "";
-    }
+    if (requestId) document.getElementById("subscriptionPaymentRequestId").value = "";
     message.textContent = periodEnd < getIndiaDateInputValue()
       ? "Payment recorded. The selected subscription period has already ended, so the stall remains Expired. Enter a current or future subscription period to reactivate it."
       : "Payment recorded successfully. The stall subscription is now Active.";
@@ -4287,16 +4301,22 @@ async function loadStallApplications() {
               : '<p>The owner invitation and password setup email has been sent automatically.</p>')
           : ""; 
     const paymentRequestHtml = (requestsByApplication.get(app.id) || []).map(request => {
-      const requestStatus = request.status === "pending" ? "Awaiting verification" : request.status;
-      const fillButton = request.status === "pending" && request.converted_stall_id
-        ? '<button type="button" onclick="useSubscriptionPaymentRequest(\'' + request.id + '\',\'' + request.converted_stall_id + '\')">Load into payment form</button>'
+      const requestStatus = request.status === "pending" ? "Awaiting verification" :
+        request.status === "verified" ? "Verified by Platform Admin" :
+        request.status === "recorded" ? "Payment recorded" :
+        request.status === "rejected" ? "Rejected" : request.status;
+      const verifyButtons = request.status === "pending"
+        ? '<button type="button" onclick="verifySubscriptionPaymentRequest(\\'' + request.id + '\\',\\'verified\\')">Verify Payment Received</button> <button type="button" onclick="verifySubscriptionPaymentRequest(\\'' + request.id + '\\',\\'rejected\\')">Reject Submission</button>'
+        : "";
+      const fillButton = ["pending", "verified"].includes(request.status) && request.converted_stall_id
+        ? '<button type="button" onclick="useSubscriptionPaymentRequest(\\'' + request.id + '\\',\\'' + request.converted_stall_id + '\\')">' + (request.status === "verified" ? "Load Verified Payment" : "Load into payment form") + '</button>'
         : "";
       return '<div style="margin-top:12px;padding:12px;border:1px solid #d6dce5;border-radius:10px;background:#f8fafc">' +
         '<strong>Payment submission · ' + escapeHtml(requestStatus) + '</strong>' +
         '<p>Amount: ₹' + Number(request.amount).toFixed(2) + ' · Method: ' + escapeHtml(request.payment_method === "upi" ? "UPI" : "Bank Transfer") + '</p>' +
         '<p>Transaction reference: <strong>' + escapeHtml(request.transaction_reference) + '</strong></p>' +
         '<p>Payer: ' + escapeHtml(request.payer_name || "Not provided") + ' · Paid on: ' + escapeHtml(request.paid_at || "—") + '</p>' +
-        '<p>Notes: ' + escapeHtml(request.notes || "—") + '</p>' + fillButton + '</div>';
+        '<p>Notes: ' + escapeHtml(request.notes || "—") + '</p>' + verifyButtons + " " + fillButton + '</div>';
     }).join("");
     const salesperson = salesTeamMap.get(app.salesperson_user_id);
     const teamLeader = salesTeamMap.get(app.team_leader_user_id);
