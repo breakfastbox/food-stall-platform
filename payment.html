@@ -4,6 +4,14 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Food Stall Platform · Subscription Payment</title>
 <link rel="stylesheet" href="style.css">
+<style>
+.pay-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.pay-choice label{display:block;border:1px solid #d7dee7;border-radius:10px;padding:12px;cursor:pointer}
+.pay-choice label:has(input:checked){border:2px solid #1769aa;background:#f1f7fd}
+.copy-button{margin:8px 0}
+.payment-detail{padding:12px;background:#f8fafc;border:1px solid #d7dee7;border-radius:10px;margin:10px 0}
+@media(max-width:520px){.pay-choice{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <main class="login-box" style="max-width:650px;margin:30px auto;padding:24px">
@@ -13,21 +21,36 @@
 <section id="paymentPanel" class="panel" style="display:none;text-align:left">
 <h3 id="stallName"></h3>
 <p>Amount due: <strong id="monthlyFee">₹499</strong></p>
+<p>Select how you paid:</p>
+<div class="pay-choice">
+<label><input type="radio" name="paymentMethod" value="upi" checked> <strong>UPI</strong><br><small>Pay using any UPI app and UPI ID.</small></label>
+<label><input type="radio" name="paymentMethod" value="bank_transfer"> <strong>Bank Transfer</strong><br><small>Transfer using bank account details.</small></label>
+</div>
+<div id="upiDetails" class="payment-detail">
+<h3>Pay by UPI ID</h3>
 <p>Account holder: <strong id="holderValue"></strong></p>
 <p>UPI ID: <strong id="upiValue"></strong></p>
-<hr><h4>Bank Transfer</h4>
+<button class="button-secondary copy-button" id="copyUpiButton" type="button">Copy UPI ID</button>
+<p>Open your UPI app, choose payment by UPI ID, paste the copied ID and pay the exact amount shown above.</p>
+</div>
+<div id="bankDetails" class="payment-detail" hidden>
+<h3>Bank Transfer</h3>
+<p>Account holder: <strong id="bankHolderValue"></strong></p>
 <p>Bank: <strong id="bankValue"></strong></p>
 <p>Account number: <strong id="accountValue"></strong></p>
 <p>IFSC: <strong id="ifscValue"></strong></p>
-<p>After making the transfer, submit your transaction reference. Your account remains suspended until the Platform Admin verifies the payment.</p>
+<button class="button-secondary copy-button" id="copyBankButton" type="button">Copy Bank Details</button>
+<p>Use these details for an IMPS, NEFT or other supported bank transfer.</p>
+</div>
+<hr>
+<h3>Submit payment details</h3>
+<p>After making the payment, enter the transaction reference from your UPI app or bank receipt.</p>
 <div id="paymentForm">
-<label for="paymentMethod">Payment method</label>
-<select id="paymentMethod"><option value="upi">UPI</option><option value="bank_transfer">Bank Transfer</option></select>
 <label for="transactionReference">UPI transaction ID / bank reference *</label>
 <input id="transactionReference" maxlength="150" placeholder="Enter transaction reference" required>
 <label for="payerName">Payer name</label>
 <input id="payerName" maxlength="120" placeholder="Name used for payment">
-<label for="paidAt">Payment date</label>
+<label for="paidAt">Payment date *</label>
 <input id="paidAt" type="date" required>
 <label for="paymentNotes">Additional note (optional)</label>
 <textarea id="paymentNotes" maxlength="1000" rows="2"></textarea>
@@ -41,41 +64,61 @@
 const client=window.supabase.createClient("https://anlgfcltudysjnsipsmd.supabase.co","sb_publishable_x6V-O5rj20gGsoJSlbTsBw_kVuICTBv");
 const token=new URLSearchParams(location.search).get("token");
 const pageMessage=document.getElementById("pageMessage");
+let paymentSettings=null;
 document.getElementById("paidAt").value=new Date().toISOString().slice(0,10);
+function selectedMethod(){return document.querySelector('input[name="paymentMethod"]:checked')?.value||"upi";}
+function updatePaymentMethod(){
+ const upi=selectedMethod()==="upi";
+ document.getElementById("upiDetails").hidden=!upi;
+ document.getElementById("bankDetails").hidden=upi;
+}
+async function copyText(value,label){
+ try{await navigator.clipboard.writeText(value);document.getElementById("paymentMessage").textContent=label+" copied. Paste it in your payment app.";}
+ catch{window.prompt("Copy "+label+":",value);}
+}
 async function loadPayment(){
  if(!token){pageMessage.textContent="This payment link is incomplete. Contact the Platform Admin.";return;}
  try{
   const {data,error}=await client.functions.invoke("get-subscription-payment",{body:{token}});
   if(error)throw new Error(data?.error||error.message);
+  paymentSettings=data.settings;
   document.getElementById("stallName").textContent=data.stall_name;
   document.getElementById("monthlyFee").textContent="₹"+Number(data.settings.monthly_fee||499).toFixed(0);
   document.getElementById("holderValue").textContent=data.settings.account_holder_name;
+  document.getElementById("bankHolderValue").textContent=data.settings.account_holder_name;
   document.getElementById("upiValue").textContent=data.settings.upi_id;
   document.getElementById("bankValue").textContent=data.settings.bank_name;
   document.getElementById("accountValue").textContent=data.settings.account_number;
   document.getElementById("ifscValue").textContent=data.settings.ifsc_code;
   document.getElementById("paymentPanel").style.display="block";
-  pageMessage.textContent="Payment details are ready.";
+  updatePaymentMethod();
+  pageMessage.textContent="Payment details are ready. Choose UPI or Bank Transfer.";
  }catch(e){pageMessage.textContent=e.message||"Could not load payment details.";}
 }
 async function submitPayment(){
  const msg=document.getElementById("paymentMessage");
  const transaction_reference=document.getElementById("transactionReference").value.trim();
+ const paid_at=document.getElementById("paidAt").value;
  if(transaction_reference.length<4){msg.textContent="Enter your UPI transaction ID or bank reference.";return;}
+ if(!paid_at){msg.textContent="Select the payment date.";return;}
  const button=document.getElementById("submitPaymentButton");
  button.disabled=true;msg.textContent="Submitting payment details...";
  try{
   const {data,error}=await client.functions.invoke("submit-subscription-payment",{body:{
-   token,payment_method:document.getElementById("paymentMethod").value,
-   transaction_reference,payer_name:document.getElementById("payerName").value.trim(),
-   paid_at:document.getElementById("paidAt").value,notes:document.getElementById("paymentNotes").value.trim()
+   token,payment_method:selectedMethod(),transaction_reference,
+   payer_name:document.getElementById("payerName").value.trim(),
+   paid_at,notes:document.getElementById("paymentNotes").value.trim()
   }});
   if(error)throw new Error(data?.error||error.message);
-  msg.textContent=data.message;
+  msg.textContent=data.message+" Your stall will remain suspended until the Platform Admin verifies the payment.";
   document.getElementById("paymentForm").style.display="none";
  }catch(e){msg.textContent=e.message||"Unable to submit payment details.";button.disabled=false;}
 }
+document.querySelectorAll('input[name="paymentMethod"]').forEach(el=>el.addEventListener("change",updatePaymentMethod));
+document.getElementById("copyUpiButton").addEventListener("click",()=>copyText(paymentSettings?.upi_id||"","UPI ID"));
+document.getElementById("copyBankButton").addEventListener("click",()=>copyText("Account holder: "+paymentSettings.account_holder_name+"\nBank: "+paymentSettings.bank_name+"\nAccount number: "+paymentSettings.account_number+"\nIFSC: "+paymentSettings.ifsc_code,"Bank details"));
 document.getElementById("submitPaymentButton").addEventListener("click",submitPayment);
 loadPayment();
 </script>
-</body></html>
+</body>
+</html>
