@@ -4306,10 +4306,10 @@ async function loadStallApplications() {
         request.status === "recorded" ? "Payment recorded" :
         request.status === "rejected" ? "Rejected" : request.status;
       const verifyButtons = request.status === "pending"
-        ? '<button type="button" onclick="verifySubscriptionPaymentRequest(\\'' + request.id + '\\',\\'verified\\')">Verify Payment Received</button> <button type="button" onclick="verifySubscriptionPaymentRequest(\\'' + request.id + '\\',\\'rejected\\')">Reject Submission</button>'
+        ? '<button type="button" onclick="verifySubscriptionPaymentRequest(\'' + request.id + '\',\'verified\')">Verify Payment Received</button> <button type="button" onclick="verifySubscriptionPaymentRequest(\'' + request.id + '\',\'rejected\')">Reject Submission</button>'
         : "";
       const fillButton = ["pending", "verified"].includes(request.status) && request.converted_stall_id
-        ? '<button type="button" onclick="useSubscriptionPaymentRequest(\\'' + request.id + '\\',\\'' + request.converted_stall_id + '\\')">' + (request.status === "verified" ? "Load Verified Payment" : "Load into payment form") + '</button>'
+        ? '<button type="button" onclick="useSubscriptionPaymentRequest(\'' + request.id + '\',\'' + request.converted_stall_id + '\')">' + (request.status === "verified" ? "Load Verified Payment" : "Load into payment form") + '</button>'
         : "";
       return '<div style="margin-top:12px;padding:12px;border:1px solid #d6dce5;border-radius:10px;background:#f8fafc">' +
         '<strong>Payment submission · ' + escapeHtml(requestStatus) + '</strong>' +
