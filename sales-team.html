@@ -140,6 +140,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
     </section>
     <section class="card"><div class="toolbar"><div><h3>My salespeople</h3><p class="muted">Only people assigned to you appear here.</p></div><button class="btn secondary" id="refreshLeader" type="button">Refresh</button></div><div id="leaderSalespeople"></div></section>
     <section class="card"><h3>My team's stall registrations</h3><div class="table-wrap" id="leaderStalls"></div></section>
+    <section class="card"><h3>My team's subscription payments</h3><div id="leaderPayments"></div></section>
   </section>
 
   <section id="salesPanel" class="hidden">
@@ -150,6 +151,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
     </section>
     <section class="card"><div class="toolbar"><div><h3>My registered stalls</h3><p class="muted">Stalls registered through your personal link.</p></div><button class="btn secondary" id="refreshSales" type="button">Refresh</button></div><div class="table-wrap" id="salesStalls"></div></section>
     <section class="card"><h3>My stall applications</h3><div class="table-wrap" id="salesApplications"></div></section>
+    <section class="card"><h3>My stall subscription payments</h3><div id="salesPayments"></div></section>
   </section>
 </section>
 </main>
@@ -302,6 +304,7 @@ async function loadLeader(){
   save.addEventListener("click",()=>saveLeaderMember(card,m));
  });
  renderStalls("leaderStalls",stalls||[],[...members,account],"leader");
+ await loadTeamPaymentRequests("leaderPayments",stalls||[]);
 }
 async function saveLeaderMember(card,m){
  const patch={};card.querySelectorAll("select").forEach(s=>patch[s.dataset.key]=s.value);card.querySelectorAll("[data-field]").forEach(el=>patch[el.dataset.field]=el.value.trim());
@@ -312,6 +315,14 @@ async function saveLeaderMember(card,m){
  card.querySelector(".result").textContent=error?error.message:"Saved successfully.";
  if(error)card.querySelector(".result").classList.add("error");else await loadLeader();
 }
+async function loadTeamPaymentRequests(target, stalls){
+ const box=$(target);if(!box)return;box.innerHTML='<p class="muted">Loading payment updates…</p>';
+ const {data,error}=await db.from("subscription_payment_requests").select("id,converted_stall_id,amount,payment_method,transaction_reference,payer_name,paid_at,status,created_at").order("created_at",{ascending:false});
+ if(error){box.innerHTML='<p class="error">Unable to load payment updates: '+esc(error.message)+'</p>';return;}
+ const stallMap=new Map((stalls||[]).map(st=>[st.id,st.name]));
+ if(!data||!data.length){box.innerHTML='<p class="muted">No subscription payment submissions yet.</p>';return;}
+ box.innerHTML=data.map(r=>{const label=r.status==="pending"?"Awaiting Admin verification":r.status==="verified"?"Verified — activation processing":r.status==="recorded"?"Approved & active":"Rejected";return '<article class="member"><h4>'+esc(stallMap.get(r.converted_stall_id)||"Registered stall")+' · '+esc(label)+'</h4><p><strong>Amount:</strong> ₹'+Number(r.amount).toFixed(2)+' · <strong>Method:</strong> '+esc(r.payment_method==="upi"?"UPI":"Bank Transfer")+'</p><p><strong>Transaction reference:</strong> '+esc(r.transaction_reference)+'</p><p><strong>Payer:</strong> '+esc(r.payer_name||"Not provided")+' · <strong>Paid on:</strong> '+esc(r.paid_at||"—")+'</p></article>';}).join("");
+}
 async function loadSales(){
  const leader={data:account.team_leader_user_id?{full_name:account.team_leader_name_snapshot,member_code:account.team_leader_member_code_snapshot}:null};
  $("salesProfile").textContent="Salesperson ID: "+(account.member_code||"Pending")+" · Team Leader: "+(leader.data?.full_name||"Not assigned")+" ("+(leader.data?.member_code||"—")+")";
@@ -320,6 +331,7 @@ async function loadSales(){
  $("copyReferral").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url);message("notice","Your stall registration link has been copied.");}catch{message("notice","Select and copy the registration link.",true);}});
  const {data:stalls,error}=await db.from("stalls").select("id,name,status,subscription_end,created_at,salesperson_user_id,team_leader_user_id").eq("salesperson_user_id",currentUser.id).order("created_at",{ascending:false});
  if(error)message("notice",error.message,true);renderStalls("salesStalls",stalls||[],[account,leader.data].filter(Boolean));
+ await loadTeamPaymentRequests("salesPayments",stalls||[]);
  const {data:apps, error:appError}=await db.from("stall_applications").select("id,stall_name,status,selected_plan,created_at,converted_stall_id").eq("salesperson_user_id",currentUser.id).order("created_at",{ascending:false});
  $("salesApplications").innerHTML=appError?'<p class="error">'+esc(appError.message)+'</p>':renderAppTable(apps||[]);
 }
