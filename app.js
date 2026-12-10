@@ -954,7 +954,7 @@ async function saveSubscriptionPaymentSettings() {
 async function verifySubscriptionPaymentRequest(requestId, decision) {
   if (!["verified", "rejected"].includes(decision)) return;
   const promptText = decision === "verified"
-    ? "Confirm that you checked your bank/UPI account and independently confirmed receipt of this ₹499 payment?"
+    ? "Have you independently confirmed that ₹499 was actually received in your bank/UPI account? Confirming will immediately activate this stall for one month."
     : "Reject this payment submission? The stall will remain suspended.";
   if (!window.confirm(promptText)) return;
   const { data, error } = await supabaseClient.rpc("verify_subscription_payment_request", {
@@ -964,10 +964,36 @@ async function verifySubscriptionPaymentRequest(requestId, decision) {
     alert("Could not update payment verification: " + (error?.message || "Please refresh and try again."));
     return;
   }
-  await loadStallApplications();
-  alert(decision === "verified"
-    ? "Payment marked Verified. Load the verified request into the payment form to activate the stall."
-    : "Payment submission rejected. The stall remains suspended.");
+  if (decision === "rejected") {
+    await loadStallApplications();
+    alert("Payment submission rejected. The stall remains suspended.");
+    return;
+  }
+  try {
+    const { data: request, error: requestError } = await supabaseClient
+      .from("subscription_payment_requests")
+      .select("id,converted_stall_id,amount,payment_method,transaction_reference,paid_at,status,verified_at")
+      .eq("id", requestId).maybeSingle();
+    if (requestError || !request || request.status !== "verified" || !request.verified_at || !request.converted_stall_id) {
+      throw new Error("The request is verified, but its stall/payment details could not be loaded. Refresh and use Load Verified Payment if needed.");
+    }
+    const periodStart = getIndiaDateInputValue();
+    const periodEnd = getOneMonthSubscriptionEnd(periodStart);
+    const { data: recorded, error: recordError } = await supabaseClient.rpc("record_subscription_payment", {
+      p_stall_id: request.converted_stall_id, p_amount: Number(request.amount),
+      p_payment_method: request.payment_method, p_transaction_reference: request.transaction_reference,
+      p_paid_at: request.paid_at, p_period_start: periodStart, p_period_end: periodEnd,
+      p_notes: "Admin-verified registration payment", p_payment_request_id: request.id
+    });
+    if (recordError || !recorded) throw recordError || new Error("Payment could not be recorded.");
+    await loadStalls(request.converted_stall_id);
+    await loadStallApplications();
+    await loadSubscriptionPayments();
+    alert("Payment verified and recorded. The stall is now active for one month. Generate the owner's setup link from the application card.");
+  } catch (activationError) {
+    await loadStallApplications();
+    alert("Payment is marked Verified, but activation did not finish: " + activationError.message + ". Use Load Verified Payment to retry safely.");
+  }
 }
 
 async function useSubscriptionPaymentRequest(requestId,stallId) {
@@ -4306,7 +4332,7 @@ async function loadStallApplications() {
         request.status === "recorded" ? "Payment recorded" :
         request.status === "rejected" ? "Rejected" : request.status;
       const verifyButtons = request.status === "pending"
-        ? '<button type="button" onclick="verifySubscriptionPaymentRequest(\'' + request.id + '\',\'verified\')">Verify Payment Received</button> <button type="button" onclick="verifySubscriptionPaymentRequest(\'' + request.id + '\',\'rejected\')">Reject Submission</button>'
+        ? '<button type="button" onclick="verifySubscriptionPaymentRequest(\'' + request.id + '\',\'verified\')">Verify &amp; Activate Stall</button> <button type="button" onclick="verifySubscriptionPaymentRequest(\'' + request.id + '\',\'rejected\')">Reject Submission</button>'
         : "";
       const fillButton = ["pending", "verified"].includes(request.status) && request.converted_stall_id
         ? '<button type="button" onclick="useSubscriptionPaymentRequest(\'' + request.id + '\',\'' + request.converted_stall_id + '\')">' + (request.status === "verified" ? "Load Verified Payment" : "Load into payment form") + '</button>'
