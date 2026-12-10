@@ -5,6 +5,7 @@
 <p>Register your stall in a few steps. A 10-day free trial starts automatically after registration. Paid accounts are activated after subscription payment is verified.</p>
 <form id="applicationForm">
 <p id="salesReferralNotice" style="display:none;padding:10px 12px;border-radius:9px;background:#eef6ff;color:#214b70"></p>
+<button class="button-secondary" id="testReferralButton" type="button" style="display:none;margin:8px 0">Test referral link (no registration)</button><p id="referralTestResult" role="status" aria-live="polite"></p>
 <div class="form-field"><label for="stall_name">Stall name *</label><input id="stall_name" maxlength="100" required></div>
 <div class="form-field"><label for="owner_name">Owner full name *</label><input id="owner_name" maxlength="100" required></div>
 <div class="form-field"><label for="email">Email address (login) *</label><input id="email" type="email" maxlength="254" required></div>
@@ -21,7 +22,25 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const client=window.supabase.createClient("https://anlgfcltudysjnsipsmd.supabase.co","sb_publishable_x6V-O5rj20gGsoJSlbTsBw_kVuICTBv");
 const salesReferralCode=(new URLSearchParams(location.search).get("referral")||"").trim().toUpperCase();
-if(salesReferralCode){const notice=document.getElementById("salesReferralNotice");notice.style.display="block";notice.textContent="Salesperson referral link recognised. Your registration will be attributed to the salesperson and their Team Leader.";}
+if(salesReferralCode){
+  const notice=document.getElementById("salesReferralNotice");
+  const testButton=document.getElementById("testReferralButton");
+  notice.style.display="block";
+  notice.textContent="Salesperson referral link found. Verify the salesperson and Team Leader without submitting a registration."; 
+  testButton.style.display="inline-block";
+  testButton.addEventListener("click",async()=>{
+    const result=document.getElementById("referralTestResult");
+    testButton.disabled=true;
+    result.textContent="Checking referral link...";
+    try{
+      const {data,error}=await client.functions.invoke("submit-stall-application",{body:{mode:"validate_referral",salesperson_code:salesReferralCode}});
+      if(error)throw new Error(data?.error||error.message);
+      if(!data?.success)throw new Error(data?.error||"Referral verification failed.");
+      result.textContent="Referral verified ✓ Salesperson: "+data.salesperson_member_code+" · Team Leader: "+data.team_leader_member_code+". No stall or application was created."; 
+    }catch(err){result.textContent="Referral check failed: "+err.message;}
+    finally{testButton.disabled=false;}
+  });
+}
 document.getElementById("applicationForm").addEventListener("submit",async e=>{e.preventDefault();const btn=document.getElementById("submitApplication"),msg=document.getElementById("applicationMessage");const selected_plan=document.querySelector('input[name="selected_plan"]:checked')?.value;if(!selected_plan){msg.textContent="Please select Trial or Active Paid Account.";return;}
 const body={stall_name:document.getElementById("stall_name").value.trim(),owner_name:document.getElementById("owner_name").value.trim(),email:document.getElementById("email").value.trim(),phone:document.getElementById("phone").value.trim(),address:document.getElementById("address").value.trim(),selected_plan,upi_payment_mode:document.getElementById("upi_payment_mode").value,salesperson_code:salesReferralCode,website:document.getElementById("website").value};
 btn.disabled=true;msg.textContent="Submitting your registration request...";try{const {data,error}=await client.functions.invoke("submit-stall-application",{body});if(error)throw new Error(data?.error||error.message);msg.textContent=selected_plan==="trial"?"Registration successful! Your 10-day free trial is active. Check your email for the secure account invitation and password setup link.":"Registration received. Your account will be activated after the Platform Admin verifies your ₹499 subscription payment. We will contact you with the next steps.";document.getElementById("applicationForm").reset();}catch(err){msg.textContent="Unable to submit: "+err.message;}finally{btn.disabled=false;}});
