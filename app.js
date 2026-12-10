@@ -923,6 +923,49 @@ function getOneMonthSubscriptionEnd(startDate) {
     String(end.getUTCDate()).padStart(2, "0");
 }
 
+async function loadSubscriptionPaymentSettings() {
+  const message=document.getElementById("subscriptionPaymentSettingsMessage");
+  const {data,error}=await supabaseClient.from("subscription_payment_settings").select("monthly_fee,upi_id,account_holder_name,bank_name,account_number,ifsc_code").eq("id",true).maybeSingle();
+  if(error||!data){if(message)message.textContent="Unable to load payment settings: "+(error?.message||"No settings found.");return;}
+  document.getElementById("platformPaymentUpi").value=data.upi_id||"";
+  document.getElementById("platformPaymentHolder").value=data.account_holder_name||"";
+  document.getElementById("platformPaymentBank").value=data.bank_name||"";
+  document.getElementById("platformPaymentAccount").value=data.account_number||"";
+  document.getElementById("platformPaymentIfsc").value=data.ifsc_code||"";
+  document.getElementById("platformPaymentFee").value=data.monthly_fee||499;
+}
+async function saveSubscriptionPaymentSettings() {
+  const message=document.getElementById("subscriptionPaymentSettingsMessage");
+  const {data:{user}}=await supabaseClient.auth.getUser();
+  const values={
+    monthly_fee:Number(document.getElementById("platformPaymentFee").value),
+    upi_id:document.getElementById("platformPaymentUpi").value.trim(),
+    account_holder_name:document.getElementById("platformPaymentHolder").value.trim(),
+    bank_name:document.getElementById("platformPaymentBank").value.trim(),
+    account_number:document.getElementById("platformPaymentAccount").value.trim(),
+    ifsc_code:document.getElementById("platformPaymentIfsc").value.trim(),
+    updated_at:new Date().toISOString(),updated_by:user?.id||null
+  };
+  if(!values.monthly_fee||!values.upi_id||!values.account_holder_name||!values.bank_name||!values.account_number||!values.ifsc_code){message.textContent="Complete all payment details before saving.";return;}
+  message.textContent="Saving payment details...";
+  const {error}=await supabaseClient.from("subscription_payment_settings").update(values).eq("id",true);
+  message.textContent=error?"Could not save: "+error.message:"Payment details saved. Owners will see the updated details.";
+}
+async function useSubscriptionPaymentRequest(requestId,stallId) {
+  const {data:request,error}=await supabaseClient.from("subscription_payment_requests").select("id,amount,payment_method,transaction_reference,paid_at").eq("id",requestId).maybeSingle();
+  if(error||!request){alert("Could not load this payment request.");return;}
+  const stallSelect=document.getElementById("subscriptionPaymentStall");
+  stallSelect.value=stallId;
+  document.getElementById("subscriptionPaymentAmount").value=String(request.amount);
+  document.getElementById("subscriptionPaymentMethod").value=request.payment_method;
+  document.getElementById("subscriptionPaymentDate").value=request.paid_at;
+  document.getElementById("subscriptionPaymentReference").value=request.transaction_reference;
+  document.getElementById("subscriptionPaymentRequestId").value=request.id;
+  await loadSubscriptionPayments();
+  document.getElementById("subscriptionPaymentMessage").textContent="Payment request loaded. Verify the payment before clicking Save Payment & Activate.";
+  document.getElementById("subscriptionPaymentSettingsPanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
 async function loadSubscriptionPaymentStalls(stalls) {
   const select = document.getElementById("subscriptionPaymentStall");
   if (!select) return;
@@ -1080,6 +1123,13 @@ async function recordSubscriptionPayment() {
     document.getElementById("subscriptionPaymentAmount").value = "499";
     document.getElementById("subscriptionPaymentReference").value = "";
     document.getElementById("subscriptionPaymentNotes").value = "";
+    const requestId = document.getElementById("subscriptionPaymentRequestId")?.value;
+    if (requestId) {
+      await supabaseClient.from("subscription_payment_requests").update({
+        status: "recorded", converted_stall_id: stallId, reviewed_at: new Date().toISOString()
+      }).eq("id", requestId).eq("status", "pending");
+      document.getElementById("subscriptionPaymentRequestId").value = "";
+    }
     message.textContent = periodEnd < getIndiaDateInputValue()
       ? "Payment recorded. The selected subscription period has already ended, so the stall remains Expired. Enter a current or future subscription period to reactivate it."
       : "Payment recorded successfully. The stall subscription is now Active.";
@@ -4160,6 +4210,16 @@ async function loadStallApplications() {
     target.textContent = "Unable to load applications: " + error.message;
     return;
   }
+  const { data: paymentRequests, error: requestError } = await supabaseClient
+    .from("subscription_payment_requests")
+    .select("id, application_id, payment_method, amount, transaction_reference, payer_name, paid_at, notes, status, converted_stall_id, created_at")
+    .order("created_at", { ascending: false });
+  if (requestError) console.warn("Could not load subscription payment requests:", requestError);
+  const requestsByApplication = new Map();
+  (paymentRequests || []).forEach(request => {
+    if (!requestsByApplication.has(request.application_id)) requestsByApplication.set(request.application_id, []);
+    requestsByApplication.get(request.application_id).push(request);
+  });
   if (!data || !data.length) {
     target.textContent = "No applications received yet.";
     return;
@@ -4187,6 +4247,18 @@ async function loadStallApplications() {
               ? '<button type="button" onclick="generateOwnerSetupLink(\'' + app.id + '\')">Generate Owner Setup Link After Payment</button><div id="ownerSetupLink-' + app.id + '" class="owner-setup-link-result" aria-live="polite"></div>'
               : '<p>The owner invitation and password setup email has been sent automatically.</p>')
           : ""; 
+    const paymentRequestHtml = (requestsByApplication.get(app.id) || []).map(request => {
+      const requestStatus = request.status === "pending" ? "Awaiting verification" : request.status;
+      const fillButton = request.status === "pending" && request.converted_stall_id
+        ? '<button type="button" onclick="useSubscriptionPaymentRequest(\'' + request.id + '\',\'' + request.converted_stall_id + '\')">Load into payment form</button>'
+        : "";
+      return '<div style="margin-top:12px;padding:12px;border:1px solid #d6dce5;border-radius:10px;background:#f8fafc">' +
+        '<strong>Payment submission · ' + escapeHtml(requestStatus) + '</strong>' +
+        '<p>Amount: ₹' + Number(request.amount).toFixed(2) + ' · Method: ' + escapeHtml(request.payment_method === "upi" ? "UPI" : "Bank Transfer") + '</p>' +
+        '<p>Transaction reference: <strong>' + escapeHtml(request.transaction_reference) + '</strong></p>' +
+        '<p>Payer: ' + escapeHtml(request.payer_name || "Not provided") + ' · Paid on: ' + escapeHtml(request.paid_at || "—") + '</p>' +
+        '<p>Notes: ' + escapeHtml(request.notes || "—") + '</p>' + fillButton + '</div>';
+    }).join("");
     const salesperson = salesTeamMap.get(app.salesperson_user_id);
     const teamLeader = salesTeamMap.get(app.team_leader_user_id);
     const attribution = app.salesperson_user_id
@@ -4202,7 +4274,7 @@ async function loadStallApplications() {
       '<p><strong>Received:</strong> ' + escapeHtml(created) + '</p>' +
       '<p><strong>Status:</strong> ' + escapeHtml(status) + '</p>' +
       '<p><strong>Subscription choice:</strong> ' + plan + '</p>' +
-      whatsapp + actions + '</article>';
+      whatsapp + actions + paymentRequestHtml + '</article>';
   }).join("");
 }
 
