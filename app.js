@@ -4122,6 +4122,14 @@ async function convertStallApplication(applicationId) {
     if (error || !data?.success) throw new Error(data?.error || error?.message || "Could not create this stall.");
 
     alert(data.message);
+    if (application.selected_plan === "paid") {
+      const { error: linkRequestError } = await supabaseClient
+        .from("subscription_payment_requests")
+        .update({ converted_stall_id: data.stall_id })
+        .eq("application_id", applicationId)
+        .eq("status", "pending");
+      if (linkRequestError) console.warn("Could not link the payment request to the new stall:", linkRequestError);
+    }
     await loadStalls(data.stall_id);
     await loadStallApplications();
   } catch (error) {
