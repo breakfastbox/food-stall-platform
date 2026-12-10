@@ -972,7 +972,7 @@ async function verifySubscriptionPaymentRequest(requestId, decision) {
   try {
     const { data: request, error: requestError } = await supabaseClient
       .from("subscription_payment_requests")
-      .select("id,converted_stall_id,amount,payment_method,transaction_reference,paid_at,status,verified_at")
+      .select("id,application_id,converted_stall_id,amount,payment_method,transaction_reference,paid_at,status,verified_at")
       .eq("id", requestId).maybeSingle();
     if (requestError || !request || request.status !== "verified" || !request.verified_at || !request.converted_stall_id) {
       throw new Error("The request is verified, but its stall/payment details could not be loaded. Refresh and use Load Verified Payment if needed.");
@@ -989,7 +989,8 @@ async function verifySubscriptionPaymentRequest(requestId, decision) {
     await loadStalls(request.converted_stall_id);
     await loadStallApplications();
     await loadSubscriptionPayments();
-    alert("Payment verified and recorded. The stall is now active for one month. Generate the owner's setup link from the application card.");
+    await generateOwnerSetupLink(request.application_id);
+    alert("Payment verified and recorded. The stall is active for one month, and the owner setup link has been prepared.");
   } catch (activationError) {
     await loadStallApplications();
     alert("Payment is marked Verified, but activation did not finish: " + activationError.message + ". Use Load Verified Payment to retry safely.");
