@@ -3606,6 +3606,129 @@ async function loadDailyReport() {
         : "<p>No item sales to chart yet.</p>";
     }
 
+    // Stock consumption analytics: use the actual stock-deduction timestamp,
+    // not order creation time, so orders from earlier dates are counted on the day
+    // their inventory was deducted. Cancelled orders are excluded.
+    const stockUsedMap = new Map();
+    const { data: stockOrders, error: stockOrdersError } = await supabaseClient
+      .from("orders")
+      .select("id, order_status, stock_deducted_at")
+      .eq("stall_id", stall.id)
+      .gte("stock_deducted_at", reportStartDate.toISOString())
+      .lt("stock_deducted_at", reportEndDate.toISOString())
+      .not("stock_deducted_at", "is", null);
+    if (stockOrdersError) throw stockOrdersError;
+
+    const deductedOrders = (stockOrders || []).filter(order =>
+      String(order.order_status || "").toLowerCase() !== "cancelled"
+    );
+    const { data: stockModeRow, error: stockModeError } = await supabaseClient
+      .from("stalls")
+      .select("inventory_mode")
+      .eq("id", stall.id)
+      .single();
+    if (stockModeError) throw stockModeError;
+    const stockMode = stockModeRow?.inventory_mode || "finished_items";
+
+    if (deductedOrders.length) {
+      const deductedOrderIds = deductedOrders.map(order => order.id);
+      const { data: deductedLines, error: deductedLinesError } = await supabaseClient
+        .from("order_items")
+        .select("menu_item_id, quantity")
+        .in("order_id", deductedOrderIds);
+      if (deductedLinesError) throw deductedLinesError;
+
+      const consumedByInventoryId = new Map();
+      const usedMenuItemIds = [...new Set((deductedLines || [])
+        .map(line => line.menu_item_id).filter(Boolean))];
+
+      if (usedMenuItemIds.length) {
+        if (stockMode === "finished_items") {
+          const { data: stockLinks, error: stockLinksError } = await supabaseClient
+            .from("menu_item_stock")
+            .select("menu_item_id, inventory_item_id, quantity_per_item")
+            .eq("stall_id", stall.id)
+            .in("menu_item_id", usedMenuItemIds);
+          if (stockLinksError) throw stockLinksError;
+          (deductedLines || []).forEach(line => {
+            const quantity = Number(line.quantity);
+            if (!Number.isFinite(quantity) || quantity <= 0) return;
+            (stockLinks || []).filter(link => link.menu_item_id === line.menu_item_id)
+              .forEach(link => {
+                const perItem = Number(link.quantity_per_item);
+                if (!Number.isFinite(perItem) || perItem <= 0) return;
+                consumedByInventoryId.set(
+                  link.inventory_item_id,
+                  (consumedByInventoryId.get(link.inventory_item_id) || 0) + quantity * perItem
+                );
+              });
+          });
+        } else {
+          const { data: stockRecipes, error: stockRecipesError } = await supabaseClient
+            .from("menu_item_ingredients")
+            .select("menu_item_id, inventory_item_id, quantity_required")
+            .eq("stall_id", stall.id)
+            .in("menu_item_id", usedMenuItemIds);
+          if (stockRecipesError) throw stockRecipesError;
+          (deductedLines || []).forEach(line => {
+            const quantity = Number(line.quantity);
+            if (!Number.isFinite(quantity) || quantity <= 0) return;
+            (stockRecipes || []).filter(recipe => recipe.menu_item_id === line.menu_item_id)
+              .forEach(recipe => {
+                const perItem = Number(recipe.quantity_required);
+                if (!Number.isFinite(perItem) || perItem <= 0) return;
+                consumedByInventoryId.set(
+                  recipe.inventory_item_id,
+                  (consumedByInventoryId.get(recipe.inventory_item_id) || 0) + quantity * perItem
+                );
+              });
+          });
+        }
+      }
+
+      const consumedInventoryIds = [...consumedByInventoryId.keys()].filter(Boolean);
+      if (consumedInventoryIds.length) {
+        const { data: consumedStockItems, error: consumedStockError } = await supabaseClient
+          .from("inventory_items")
+          .select("id, name, unit")
+          .eq("stall_id", stall.id)
+          .in("id", consumedInventoryIds);
+        if (consumedStockError) throw consumedStockError;
+        (consumedStockItems || []).forEach(stockItem => {
+          const quantity = consumedByInventoryId.get(stockItem.id) || 0;
+          if (quantity <= 0) return;
+          const unit = String(stockItem.unit || "").trim();
+          const key = stockItem.id;
+          stockUsedMap.set(key, {
+            name: stockItem.name || "Unnamed stock item",
+            unit,
+            quantity
+          });
+        });
+      }
+    }
+
+    const stockUsed = [...stockUsedMap.values()]
+      .sort((x, y) => y.quantity - x.quantity || x.name.localeCompare(y.name));
+    const stockUsedChart = document.getElementById("stockUsedChart");
+    if (stockUsedChart) {
+      const maxUsed = Math.max(1, ...stockUsed.map(item => item.quantity));
+      stockUsedChart.innerHTML = stockUsed.length
+        ? stockUsed.map(item => {
+            const amount = Number(item.quantity.toFixed(3)).toLocaleString("en-IN", {
+              maximumFractionDigits: 3
+            });
+            const unitLabel = item.unit ? " " + escapeHtml(item.unit) : "";
+            return "<div style='display:grid;grid-template-columns:minmax(100px, 1fr) minmax(90px, 3fr) minmax(65px, auto);gap:10px;align-items:center;margin:10px 0'>" +
+              "<span style='font-size:13px;overflow-wrap:anywhere'>" + escapeHtml(item.name) + "</span>" +
+              "<div style='height:18px;background:#edf2ef;border-radius:5px;overflow:hidden'><div style='height:100%;width:" +
+              Math.max(2, item.quantity / maxUsed * 100) +
+              "%;background:#c47a35;border-radius:5px'></div></div>" +
+              "<strong style='text-align:right;white-space:nowrap'>" + amount + unitLabel + "</strong></div>";
+          }).join("")
+        : "<p>No stock consumption recorded for this period.</p>";
+    }
+
     const ownerOrderCount = validOrders.filter(order => order.order_source === "stall_owner").length;
     const ownerOrderCountElement = document.getElementById("stallOwnerOrderCount");
     if (ownerOrderCountElement) ownerOrderCountElement.textContent = String(ownerOrderCount);
@@ -3795,7 +3918,7 @@ async function loadDailyReport() {
       cashTotal: paymentBreakdown.cash.total, cashPaid: paymentBreakdown.cash.paid, cashPending: paymentBreakdown.cash.pending,
       upiTotal: paymentBreakdown.online.total, upiPaid: paymentBreakdown.online.paid, upiPending: paymentBreakdown.online.pending,
       pendingPayments, businessExpenses, ingredientCost, estimatedProfit,
-      orders: validOrders, itemSales
+      orders: validOrders, itemSales, stockUsed
     };
 
     const formatRupees = amount => "₹" + amount.toLocaleString("en-IN", {
