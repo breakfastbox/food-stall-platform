@@ -3708,25 +3708,66 @@ async function loadDailyReport() {
       }
     }
 
-    const stockUsed = [...stockUsedMap.values()]
-      .sort((x, y) => y.quantity - x.quantity || x.name.localeCompare(y.name));
+    // Stock input is based on recorded inventory purchases for this report period.
+    const { data: stockPurchaseRows, error: stockPurchaseError } = await supabaseClient
+      .from("inventory_purchases")
+      .select("inventory_item_id, quantity, purchased_at, inventory_items(name, unit)")
+      .eq("stall_id", stall.id)
+      .gte("purchased_at", reportStartDate.toISOString())
+      .lt("purchased_at", reportEndDate.toISOString());
+    if (stockPurchaseError) throw stockPurchaseError;
+
+    const stockInputMap = new Map();
+    (stockPurchaseRows || []).forEach(purchase => {
+      const quantity = Number(purchase.quantity);
+      const inventoryId = purchase.inventory_item_id;
+      if (!inventoryId || !Number.isFinite(quantity) || quantity <= 0) return;
+      const linkedItem = purchase.inventory_items;
+      const existing = stockInputMap.get(inventoryId) || {
+        name: linkedItem?.name || "Unnamed stock item",
+        unit: String(linkedItem?.unit || "").trim(),
+        quantity: 0
+      };
+      existing.quantity += quantity;
+      stockInputMap.set(inventoryId, existing);
+    });
+
+    const stockUsed = [...stockUsedMap.entries()].map(([id, item]) => ({ id, ...item }));
+    const stockInput = [...stockInputMap.entries()].map(([id, item]) => ({ id, ...item }));
+    const combinedStockIds = new Set([...stockUsed.map(item => item.id), ...stockInput.map(item => item.id)]);
+    const stockChartItems = [...combinedStockIds].map(id => {
+      const used = stockUsedMap.get(id);
+      const added = stockInputMap.get(id);
+      return {
+        name: used?.name || added?.name || "Stock item",
+        unit: used?.unit || added?.unit || "",
+        used: used?.quantity || 0,
+        added: added?.quantity || 0
+      };
+    }).sort((x, y) => Math.max(y.used, y.added) - Math.max(x.used, x.added) ||
+      x.name.localeCompare(y.name));
+
     const stockUsedChart = document.getElementById("stockUsedChart");
     if (stockUsedChart) {
-      const maxUsed = Math.max(1, ...stockUsed.map(item => item.quantity));
-      stockUsedChart.innerHTML = stockUsed.length
-        ? stockUsed.map(item => {
-            const amount = Number(item.quantity.toFixed(3)).toLocaleString("en-IN", {
-              maximumFractionDigits: 3
-            });
+      const maxStockValue = Math.max(1, ...stockChartItems.flatMap(item => [item.used, item.added]));
+      stockUsedChart.innerHTML = stockChartItems.length
+        ? "<div style='display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 14px;font-size:13px'>" +
+          "<span><span style='display:inline-block;width:11px;height:11px;background:#c47a35;border-radius:2px;margin-right:5px'></span>Stock Used</span>" +
+          "<span><span style='display:inline-block;width:11px;height:11px;background:#2786c7;border-radius:2px;margin-right:5px'></span>Stock Added / Purchased</span></div>" +
+          stockChartItems.map(item => {
             const unitLabel = item.unit ? " " + escapeHtml(item.unit) : "";
-            return "<div style='display:grid;grid-template-columns:minmax(100px, 1fr) minmax(90px, 3fr) minmax(65px, auto);gap:10px;align-items:center;margin:10px 0'>" +
-              "<span style='font-size:13px;overflow-wrap:anywhere'>" + escapeHtml(item.name) + "</span>" +
-              "<div style='height:18px;background:#edf2ef;border-radius:5px;overflow:hidden'><div style='height:100%;width:" +
-              Math.max(2, item.quantity / maxUsed * 100) +
-              "%;background:#c47a35;border-radius:5px'></div></div>" +
-              "<strong style='text-align:right;white-space:nowrap'>" + amount + unitLabel + "</strong></div>";
+            const usedAmount = Number(item.used.toFixed(3)).toLocaleString("en-IN", { maximumFractionDigits: 3 });
+            const addedAmount = Number(item.added.toFixed(3)).toLocaleString("en-IN", { maximumFractionDigits: 3 });
+            const bar = (value, color) => "<div style='height:12px;background:#edf2ef;border-radius:4px;overflow:hidden;margin:3px 0 7px'><div style='height:100%;width:" +
+              (value > 0 ? Math.max(1.5, value / maxStockValue * 100) : 0) +
+              "%;background:" + color + ";border-radius:4px'></div></div>";
+            return "<div style='margin:12px 0'>" +
+              "<div style='font-size:13px;font-weight:600;margin-bottom:4px'>" + escapeHtml(item.name) + "</div>" +
+              "<div style='display:grid;grid-template-columns:minmax(82px,auto) minmax(50px,1fr) auto;gap:8px;align-items:center;font-size:12px'>" +
+              "<span>Used</span>" + bar(item.used, "#c47a35") + "<strong style='white-space:nowrap'>" + usedAmount + unitLabel + "</strong>" +
+              "<span>Added</span>" + bar(item.added, "#2786c7") + "<strong style='white-space:nowrap'>" + addedAmount + unitLabel + "</strong></div></div>";
           }).join("")
-        : "<p>No stock consumption recorded for this period.</p>";
+        : "<p>No stock used or purchased records for this period.</p>";
     }
 
     const ownerOrderCount = validOrders.filter(order => order.order_source === "stall_owner").length;
@@ -3918,7 +3959,7 @@ async function loadDailyReport() {
       cashTotal: paymentBreakdown.cash.total, cashPaid: paymentBreakdown.cash.paid, cashPending: paymentBreakdown.cash.pending,
       upiTotal: paymentBreakdown.online.total, upiPaid: paymentBreakdown.online.paid, upiPending: paymentBreakdown.online.pending,
       pendingPayments, businessExpenses, ingredientCost, estimatedProfit,
-      orders: validOrders, itemSales, stockUsed
+      orders: validOrders, itemSales, stockUsed, stockInput
     };
 
     const formatRupees = amount => "₹" + amount.toLocaleString("en-IN", {
