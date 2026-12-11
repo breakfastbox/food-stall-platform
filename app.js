@@ -4460,7 +4460,12 @@ async function openWalkInOrderForm() {
   if (!panel || !menuList) return;
   panel.hidden = false;
   const searchInput = document.getElementById("walkInItemSearch");
-  if (searchInput) searchInput.value = "";
+  if (searchInput) {
+    searchInput.value = "";
+    searchInput.oninput = filterWalkInMenuItems;
+  }
+  const noMatch = document.getElementById("walkInNoMatchMessage");
+  if (noMatch) noMatch.style.display = "none";
   message.textContent = "Loading available menu items...";
   menuList.replaceChildren();
   try {
@@ -4491,6 +4496,7 @@ async function openWalkInOrderForm() {
       row.append(detail, quantity);
       menuList.append(row);
     });
+    filterWalkInMenuItems();
     message.textContent = "Enter quantities for the items ordered.";
   } catch (error) {
     menuList.textContent = "Could not load menu items.";
@@ -4499,17 +4505,18 @@ async function openWalkInOrderForm() {
 }
 function filterWalkInMenuItems() {
   const searchInput = document.getElementById("walkInItemSearch");
-  const query = String(searchInput?.value || "").trim().toLocaleLowerCase();
-  const rows = [...document.querySelectorAll("#walkInMenuList label[data-walkin-name]")];
+  const query = String(searchInput ? searchInput.value : "").trim().toLocaleLowerCase();
+  const rows = Array.from(document.querySelectorAll("#walkInMenuList label[data-walkin-name]"));
   let visible = 0;
   rows.forEach(row => {
-    const matches = !query || row.dataset.walkinName.includes(query);
-    row.hidden = !matches;
+    const matches = !query || String(row.dataset.walkinName || "").includes(query);
+    row.style.display = matches ? "flex" : "none";
     if (matches) visible++;
   });
   const empty = document.getElementById("walkInNoMatchMessage");
-  if (empty) empty.hidden = visible > 0 || rows.length === 0;
+  if (empty) empty.style.display = (rows.length > 0 && visible === 0) ? "block" : "none";
 }
+
 function closeWalkInOrderForm() {
   const panel = document.getElementById("walkInOrderPanel");
   if (panel) panel.hidden = true;
