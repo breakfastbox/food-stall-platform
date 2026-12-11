@@ -4324,7 +4324,7 @@ async function loadStallApplications() {
               ? '<p>10-day trial is active and customer ordering is enabled.</p>'
               : '<p>Paid stall is suspended until Platform Admin verifies the submitted payment.</p>') +
             (app.selected_plan === "paid"
-              ? '<button type="button" onclick="generateOwnerSetupLink(\'' + app.id + '\')">Generate Owner Setup Link After Payment</button><div id="ownerSetupLink-' + app.id + '" class="owner-setup-link-result" aria-live="polite"></div>'
+              ? '<button type="button" onclick="generateSubscriptionPaymentLink(\\'' + app.id + '\\')">Generate / Recreate Payment Link</button><div id="subscriptionPaymentLink-' + app.id + '" class="owner-setup-link-result" aria-live="polite"></div><button type="button" onclick="generateOwnerSetupLink(\\'' + app.id + '\\')">Generate Owner Setup Link After Payment</button><div id="ownerSetupLink-' + app.id + '" class="owner-setup-link-result" aria-live="polite"></div>'
               : '<p>The owner invitation and password setup email has been sent automatically.</p>')
           : ""; 
     const paymentRequestHtml = (requestsByApplication.get(app.id) || []).map(request => {
