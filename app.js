@@ -3722,8 +3722,22 @@ async function loadDailyReport() {
       .lt("purchased_at", reportEndDate.toISOString());
     if (stockPurchaseError) throw stockPurchaseError;
 
+    // Include manual Add Stock entries as stock input. Reductions are excluded.
+    const { data: manualStockAdds, error: manualStockAddsError } = await supabaseClient
+      .from("inventory_stock_adjustments")
+      .select("inventory_item_id, quantity, adjusted_at")
+      .eq("stall_id", stall.id)
+      .eq("adjustment_type", "add")
+      .gte("adjusted_at", reportStartDate.toISOString())
+      .lt("adjusted_at", reportEndDate.toISOString());
+    if (manualStockAddsError) throw manualStockAddsError;
+
     const stockInputMap = new Map();
-    const purchasedInventoryIds = [...new Set((stockPurchaseRows || [])
+    const allStockInputRows = [
+      ...(stockPurchaseRows || []).map(row => ({ ...row, quantity: row.quantity })),
+      ...(manualStockAdds || []).map(row => ({ ...row, quantity: row.quantity }))
+    ];
+    const purchasedInventoryIds = [...new Set(allStockInputRows
       .map(purchase => purchase.inventory_item_id).filter(Boolean))];
     let purchasedInventoryById = new Map();
     if (purchasedInventoryIds.length) {
@@ -3735,7 +3749,7 @@ async function loadDailyReport() {
       if (purchasedInventoryError) throw purchasedInventoryError;
       purchasedInventoryById = new Map((purchasedInventoryItems || []).map(item => [item.id, item]));
     }
-    (stockPurchaseRows || []).forEach(purchase => {
+    allStockInputRows.forEach(purchase => {
       const quantity = Number(purchase.quantity);
       const inventoryId = purchase.inventory_item_id;
       if (!inventoryId || !Number.isFinite(quantity) || quantity <= 0) return;
