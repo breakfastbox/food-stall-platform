@@ -4459,6 +4459,8 @@ async function openWalkInOrderForm() {
   const message = document.getElementById("walkInOrderMessage");
   if (!panel || !menuList) return;
   panel.hidden = false;
+  const searchInput = document.getElementById("walkInItemSearch");
+  if (searchInput) searchInput.value = "";
   message.textContent = "Loading available menu items...";
   menuList.replaceChildren();
   try {
@@ -4474,6 +4476,7 @@ async function openWalkInOrderForm() {
     }
     data.forEach(item => {
       const row = document.createElement("label");
+      row.dataset.walkinName = String(item.name || "").toLocaleLowerCase();
       row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #eee";
       const detail = document.createElement("span");
       const name = document.createElement("strong");
@@ -4493,6 +4496,19 @@ async function openWalkInOrderForm() {
     menuList.textContent = "Could not load menu items.";
     message.textContent = error.message || "Please try again.";
   }
+}
+function filterWalkInMenuItems() {
+  const searchInput = document.getElementById("walkInItemSearch");
+  const query = String(searchInput?.value || "").trim().toLocaleLowerCase();
+  const rows = [...document.querySelectorAll("#walkInMenuList label[data-walkin-name]")];
+  let visible = 0;
+  rows.forEach(row => {
+    const matches = !query || row.dataset.walkinName.includes(query);
+    row.hidden = !matches;
+    if (matches) visible++;
+  });
+  const empty = document.getElementById("walkInNoMatchMessage");
+  if (empty) empty.hidden = visible > 0 || rows.length === 0;
 }
 function closeWalkInOrderForm() {
   const panel = document.getElementById("walkInOrderPanel");
