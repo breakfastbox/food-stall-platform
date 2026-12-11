@@ -3520,6 +3520,10 @@ async function loadDailyReport() {
   message.textContent = "Loading report...";
   if (button) button.disabled = true;
 
+  // Keep analytics arrays in the outer report scope for Excel export.
+  let stockUsed = [];
+  let stockInput = [];
+
   try {
     const stall = (await getCurrentStallContext()).stall;
     document.getElementById("reportStallName").textContent = stall.name;
@@ -3745,8 +3749,8 @@ async function loadDailyReport() {
       stockInputMap.set(inventoryId, existing);
     });
 
-    const stockUsed = [...stockUsedMap.entries()].map(([id, item]) => ({ id, ...item }));
-    const stockInput = [...stockInputMap.entries()].map(([id, item]) => ({ id, ...item }));
+    stockUsed = [...stockUsedMap.entries()].map(([id, item]) => ({ id, ...item }));
+    stockInput = [...stockInputMap.entries()].map(([id, item]) => ({ id, ...item }));
     const combinedStockIds = new Set([...stockUsed.map(item => item.id), ...stockInput.map(item => item.id)]);
     const stockChartItems = [...combinedStockIds].map(id => {
       const used = stockUsedMap.get(id);
