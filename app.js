@@ -3574,24 +3574,19 @@ async function loadDailyReport() {
 
     const validOrders = (orders || []).filter(order => order.order_status !== "cancelled");
 
-    // Item sales analytics: quantities from non-cancelled orders in this report period.
+    // Item sales analytics: use the item-name snapshot stored with each order line.
+    // This also includes walk-in orders and remains accurate if menu names change later.
     const itemSalesMap = new Map();
     if (validOrders.length) {
       const { data: soldItems, error: soldItemsError } = await supabaseClient
-        .from("order_items").select("menu_item_id, quantity")
+        .from("order_items").select("item_name, quantity")
         .in("order_id", validOrders.map(order => order.id));
       if (soldItemsError) throw soldItemsError;
-      const soldMenuIds = [...new Set((soldItems || []).map(item => item.menu_item_id).filter(Boolean))];
-      const { data: menuNames, error: menuNamesError } = soldMenuIds.length
-        ? await supabaseClient.from("menu_items").select("id, name").eq("stall_id", stall.id).in("id", soldMenuIds)
-        : { data: [], error: null };
-      if (menuNamesError) throw menuNamesError;
-      const namesById = new Map((menuNames || []).map(item => [item.id, item.name]));
       (soldItems || []).forEach(item => {
-        const name = namesById.get(item.menu_item_id) || "Unknown item";
-        const current = itemSalesMap.get(item.menu_item_id) || { name, quantity: 0 };
+        const name = String(item.item_name || "Unnamed item").trim() || "Unnamed item";
+        const current = itemSalesMap.get(name) || { name, quantity: 0 };
         current.quantity += Number(item.quantity) || 0;
-        itemSalesMap.set(item.menu_item_id, current);
+        itemSalesMap.set(name, current);
       });
     }
     const itemSales = [...itemSalesMap.values()].sort((x, y) => y.quantity - x.quantity || x.name.localeCompare(y.name));
