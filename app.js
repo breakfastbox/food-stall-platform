@@ -3606,6 +3606,7 @@ async function loadDailyReport() {
         : "<p>No item sales to chart yet.</p>";
     }
 
+    try {
     // Stock consumption analytics: use the actual stock-deduction timestamp,
     // not order creation time, so orders from earlier dates are counted on the day
     // their inventory was deducted. Cancelled orders are excluded.
@@ -3711,18 +3712,30 @@ async function loadDailyReport() {
     // Stock input is based on recorded inventory purchases for this report period.
     const { data: stockPurchaseRows, error: stockPurchaseError } = await supabaseClient
       .from("inventory_purchases")
-      .select("inventory_item_id, quantity, purchased_at, inventory_items(name, unit)")
+      .select("inventory_item_id, quantity, purchased_at")
       .eq("stall_id", stall.id)
       .gte("purchased_at", reportStartDate.toISOString())
       .lt("purchased_at", reportEndDate.toISOString());
     if (stockPurchaseError) throw stockPurchaseError;
 
     const stockInputMap = new Map();
+    const purchasedInventoryIds = [...new Set((stockPurchaseRows || [])
+      .map(purchase => purchase.inventory_item_id).filter(Boolean))];
+    let purchasedInventoryById = new Map();
+    if (purchasedInventoryIds.length) {
+      const { data: purchasedInventoryItems, error: purchasedInventoryError } = await supabaseClient
+        .from("inventory_items")
+        .select("id, name, unit")
+        .eq("stall_id", stall.id)
+        .in("id", purchasedInventoryIds);
+      if (purchasedInventoryError) throw purchasedInventoryError;
+      purchasedInventoryById = new Map((purchasedInventoryItems || []).map(item => [item.id, item]));
+    }
     (stockPurchaseRows || []).forEach(purchase => {
       const quantity = Number(purchase.quantity);
       const inventoryId = purchase.inventory_item_id;
       if (!inventoryId || !Number.isFinite(quantity) || quantity <= 0) return;
-      const linkedItem = purchase.inventory_items;
+      const linkedItem = purchasedInventoryById.get(inventoryId);
       const existing = stockInputMap.get(inventoryId) || {
         name: linkedItem?.name || "Unnamed stock item",
         unit: String(linkedItem?.unit || "").trim(),
@@ -3768,6 +3781,13 @@ async function loadDailyReport() {
               "<span>Added</span>" + bar(item.added, "#2786c7") + "<strong style='white-space:nowrap'>" + addedAmount + unitLabel + "</strong></div></div>";
           }).join("")
         : "<p>No stock used or purchased records for this period.</p>";
+    }
+
+    } catch (stockAnalyticsError) {
+      console.error("Stock analytics could not be loaded:", stockAnalyticsError);
+      const stockChart = document.getElementById("stockUsedChart");
+      if (stockChart) stockChart.innerHTML = "<p>Stock graph could not load: " +
+        escapeHtml(stockAnalyticsError?.message || "Please try again.") + "</p>";
     }
 
     const ownerOrderCount = validOrders.filter(order => order.order_source === "stall_owner").length;
