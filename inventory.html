@@ -1317,6 +1317,19 @@ tableBody.appendChild(row);
           );
         }
 
+        // Keep a dated audit record for manual stock additions/reductions.
+        // Only additions feed the Stock Added analytics; reductions do not.
+        const { error: adjustmentLogError } = await supabaseClient
+          .from("inventory_stock_adjustments")
+          .insert({
+            stall_id: stallId,
+            inventory_item_id: item.id,
+            adjustment_type: action,
+            quantity: amount,
+            adjusted_at: new Date().toISOString()
+          });
+        if (adjustmentLogError) throw adjustmentLogError;
+
         showMessage("Stock updated successfully.");
         await loadInventory();
       } catch (error) {
