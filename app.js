@@ -3573,6 +3573,44 @@ async function loadDailyReport() {
     if (ordersError) throw ordersError;
 
     const validOrders = (orders || []).filter(order => order.order_status !== "cancelled");
+
+    // Item sales analytics: quantities from non-cancelled orders in this report period.
+    const itemSalesMap = new Map();
+    if (validOrders.length) {
+      const { data: soldItems, error: soldItemsError } = await supabaseClient
+        .from("order_items").select("menu_item_id, quantity")
+        .in("order_id", validOrders.map(order => order.id));
+      if (soldItemsError) throw soldItemsError;
+      const soldMenuIds = [...new Set((soldItems || []).map(item => item.menu_item_id).filter(Boolean))];
+      const { data: menuNames, error: menuNamesError } = soldMenuIds.length
+        ? await supabaseClient.from("menu_items").select("id, name").eq("stall_id", stall.id).in("id", soldMenuIds)
+        : { data: [], error: null };
+      if (menuNamesError) throw menuNamesError;
+      const namesById = new Map((menuNames || []).map(item => [item.id, item.name]));
+      (soldItems || []).forEach(item => {
+        const name = namesById.get(item.menu_item_id) || "Unknown item";
+        const current = itemSalesMap.get(item.menu_item_id) || { name, quantity: 0 };
+        current.quantity += Number(item.quantity) || 0;
+        itemSalesMap.set(item.menu_item_id, current);
+      });
+    }
+    const itemSales = [...itemSalesMap.values()].sort((x, y) => y.quantity - x.quantity || x.name.localeCompare(y.name));
+    const itemSalesList = document.getElementById("itemSalesList");
+    const itemSalesChart = document.getElementById("itemSalesChart");
+    if (itemSalesList) {
+      itemSalesList.innerHTML = itemSales.length
+        ? "<div style='overflow-x:auto'><table style='width:100%;border-collapse:collapse'><thead><tr><th style='text-align:left;padding:9px;border-bottom:1px solid #ddd'>Menu item</th><th style='text-align:right;padding:9px;border-bottom:1px solid #ddd'>Quantity sold</th></tr></thead><tbody>" +
+          itemSales.map(item => "<tr><td style='padding:9px;border-bottom:1px solid #eee'>" + escapeHtml(item.name) + "</td><td style='padding:9px;text-align:right;border-bottom:1px solid #eee;font-weight:700'>" + item.quantity.toLocaleString("en-IN") + "</td></tr>").join("") +
+          "</tbody></table></div>"
+        : "<p>No item sales found for this period.</p>";
+    }
+    if (itemSalesChart) {
+      const maxQuantity = Math.max(1, ...itemSales.map(item => item.quantity));
+      itemSalesChart.innerHTML = itemSales.length
+        ? itemSales.map(item => "<div style='display:grid;grid-template-columns:minmax(100px, 1fr) minmax(90px, 3fr) 42px;gap:10px;align-items:center;margin:10px 0'><span style='font-size:13px;overflow-wrap:anywhere'>" + escapeHtml(item.name) + "</span><div style='height:18px;background:#edf2ef;border-radius:5px;overflow:hidden'><div style='height:100%;width:" + Math.max(2, item.quantity / maxQuantity * 100) + "%;background:#23866a;border-radius:5px'></div></div><strong style='text-align:right'>" + item.quantity + "</strong></div>").join("")
+        : "<p>No item sales to chart yet.</p>";
+    }
+
     const ownerOrderCount = validOrders.filter(order => order.order_source === "stall_owner").length;
     const ownerOrderCountElement = document.getElementById("stallOwnerOrderCount");
     if (ownerOrderCountElement) ownerOrderCountElement.textContent = String(ownerOrderCount);
@@ -3762,7 +3800,7 @@ async function loadDailyReport() {
       cashTotal: paymentBreakdown.cash.total, cashPaid: paymentBreakdown.cash.paid, cashPending: paymentBreakdown.cash.pending,
       upiTotal: paymentBreakdown.online.total, upiPaid: paymentBreakdown.online.paid, upiPending: paymentBreakdown.online.pending,
       pendingPayments, businessExpenses, ingredientCost, estimatedProfit,
-      orders: validOrders
+      orders: validOrders, itemSales
     };
 
     const formatRupees = amount => "₹" + amount.toLocaleString("en-IN", {
