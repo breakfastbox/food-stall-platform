@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10243a"><title>Sales Team App | Food Stall Platform</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sales Team"><link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--navy:#10243a;--blue:#1e5b91;--ink:#172536;--muted:#637387;--line:#dce4ed;--pale:#f3f7fb;--green:#176b50;--red:#a33b3b}
+*{box-sizing:border-box}body{margin:0;background:#f2f5f9;color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.top{background:var(--navy);color:#fff;padding:22px max(20px,calc((100% - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:18px}
+.brand{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#b9cde0;font-weight:750}.top h1{font-size:22px;margin:4px 0 0}
+.wrap{max-width:1180px;margin:28px auto;padding:0 18px 60px}.intro{margin-bottom:20px}.intro h2{font-size:28px;margin:0 0 5px;letter-spacing:-.03em}.muted,.note{color:var(--muted)}.note{font-size:13px}
+.card{background:white;border:1px solid var(--line);border-radius:15px;padding:22px;box-shadow:0 8px 26px #17304b08;margin:16px 0}.card h3{font-size:18px;margin:0 0 5px}.card h4{margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.stat{background:#fff;border:1px solid var(--line);border-radius:13px;padding:16px}.stat strong{display:block;font-size:25px;margin-top:4px}
+.field{margin:0 0 13px}.field label{display:block;font-size:13px;font-weight:650;margin-bottom:5px;color:#34465a}.field input,.field textarea,.field select{width:100%;border:1px solid #cbd6e2;border-radius:9px;padding:11px 12px;font:inherit;background:#fff;color:var(--ink)}.field textarea{min-height:82px;resize:vertical}
+.btn{border:0;border-radius:9px;background:var(--blue);color:white;font:inherit;font-weight:650;padding:11px 16px;cursor:pointer}.btn.secondary{background:#eaf0f6;color:#223a53}.btn.danger{background:#a33b3b}.btn:disabled{opacity:.55;cursor:wait}
+.hidden{display:none!important}.msg{margin:12px 0 0;color:var(--blue);font-weight:600;overflow-wrap:anywhere}.error{color:var(--red)}.pill{display:inline-block;padding:4px 9px;border-radius:30px;background:#edf3f8;color:#36536e;font-size:12px;font-weight:700;text-transform:capitalize}.pill.good{background:#e9f5ee;color:#176b50}.pill.warn{background:#fff4df;color:#80551b}
+.member{border:1px solid var(--line);border-radius:12px;padding:15px;margin:12px 0}.member-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.member h4{margin:0}.review-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.review-grid .field{margin-bottom:4px}.review-grid select{padding:9px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.secure{border-left:3px solid #7ca58f;padding:10px 14px;background:#f2f8f4;color:#345846;font-size:13px;margin:14px 0}
+.linkbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#f5f8fb;border:1px solid var(--line);padding:10px;border-radius:10px;margin:10px 0}.linkbox code{overflow-wrap:anywhere;flex:1;min-width:180px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#52677e;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+@media(max-width:760px){.grid,.review-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:17px}.intro h2{font-size:24px}.top{padding:18px}.table-wrap{overflow:auto}}
+</style>
+</head>
+<body>
+<header class="top"><div><div class="brand">Food Stall Platform</div><h1>Sales Team App</h1></div><div class="brand">Admin · Team Leader · Salesperson</div></header>
+<main class="wrap">
+<section class="intro"><h2 id="pageTitle">Sales Partner Portal</h2><p class="muted" id="pageSubtitle">A secure, three-level sales organisation for Food Stall Platform.</p></section>
+
+<section id="authCard" class="card">
+  <div id="inviteSignup" class="hidden">
+    <h3>Complete your invited application</h3>
+    <p class="muted">This registration link connects your application to the person who invited you. Your account remains pending until approval.</p>
+    <form id="signupForm">
+      <div class="grid">
+        <div class="field"><label for="suName">Full name (as per government document)</label><input id="suName" required maxlength="120"></div>
+        <div class="field"><label for="suMobile">Contact number</label><input id="suMobile" type="tel" required maxlength="20"></div>
+      </div>
+      <div class="field"><label for="suAddress">Address (as per government document)</label><textarea id="suAddress" required maxlength="1000"></textarea></div>
+      <div class="grid">
+        <div class="field"><label for="suArea">Working area / territory</label><input id="suArea" required maxlength="250"></div>
+        <div class="field"><label for="suQualification">Highest qualification</label><input id="suQualification" required maxlength="150"></div>
+      </div>
+      <div class="grid">
+        <div class="field"><label for="suEmail">Email address</label><input id="suEmail" type="email" required maxlength="254"></div>
+        <div class="field"><label for="suPassword">Create password (minimum 8 characters)</label><input id="suPassword" type="password" minlength="8" required autocomplete="new-password"></div>
+      </div>
+      <button class="btn" type="submit">Submit application</button>
+    </form>
+    <p class="note">Already have an account? <button class="btn secondary" id="showInviteLogin" type="button">Sign in instead</button></p>
+  </div>
+  <div id="loginArea">
+    <h3>Sign in to your Sales Team account</h3>
+    <p class="muted">Team Leaders and salespeople must use their invitation link for first-time registration. If you need an invitation, contact your Platform Admin or Team Leader.</p>
+    <form id="signinForm">
+      <div class="grid">
+        <div class="field"><label for="inEmail">Email address</label><input id="inEmail" type="email" required autocomplete="username"></div>
+        <div class="field"><label for="inPassword">Password</label><input id="inPassword" type="password" required autocomplete="current-password"></div>
+      </div>
+      <button class="btn" type="submit">Sign in</button>
+      <button class="btn secondary" type="button" id="forgotPassword">Forgot password?</button>
+    </form>
+  </div>
+  <div id="resetPasswordArea" class="hidden">
+    <h3>Choose a new password</h3>
+    <p class="muted">Your email has been verified for password recovery. Set a new password to continue.</p>
+    <form id="resetPasswordForm">
+      <div class="field"><label for="newPassword">New password (minimum 8 characters)</label><input id="newPassword" type="password" minlength="8" required autocomplete="new-password"></div>
+      <div class="field"><label for="confirmNewPassword">Confirm new password</label><input id="confirmNewPassword" type="password" minlength="8" required autocomplete="new-password"></div>
+      <button class="btn" type="submit">Update password</button>
+    </form>
+  </div>
+  <p id="authMsg" class="msg" role="status"></p>
+</section>
+
+<section id="workspace" class="hidden">
+  <section class="card">
+    <div class="toolbar"><div><h3 id="welcome">Welcome</h3><p id="memberInfo" class="muted"></p></div><button class="btn secondary" id="logout" type="button">Sign out</button></div>
+    <p id="notice" class="msg" role="status"></p>
+  </section>
+
+  <section id="bankCard" class="card hidden">
+    <h3>Bank details for commission payments</h3>
+    <p class="muted">Available after your account is approved. These details are private to you and authorised Platform Admins; your Team Leader cannot view them.</p>
+    <div class="secure">Enter the account where your sales commission should be paid. Do not share these details in team chat.</div>
+    <form id="bankForm">
+      <div class="grid">
+        <div class="field"><label for="bankHolder">Account holder name</label><input id="bankHolder" required maxlength="120"></div>
+        <div class="field"><label for="bankName">Bank name</label><input id="bankName" required maxlength="120"></div>
+        <div class="field"><label for="bankNumber">Account number</label><input id="bankNumber" required maxlength="40" inputmode="numeric" autocomplete="off"></div>
+        <div class="field"><label for="bankIfsc">IFSC code</label><input id="bankIfsc" required maxlength="11" autocapitalize="characters"></div>
+        <div class="field"><label for="bankBranch">Branch (optional)</label><input id="bankBranch" maxlength="120"></div>
+      </div>
+      <button class="btn" type="submit">Save bank details</button><p id="bankMsg" class="msg" role="status"></p>
+    </form>
+  </section>
+
+  <section id="pendingCard" class="card hidden">
+    <h3>Application awaiting approval</h3>
+    <p id="pendingText" class="muted">Your application has been received. You will receive access after the appropriate approval.</p>
+  </section>
+
+  <section id="adminPanel" class="hidden">
+    <div class="stats">
+      <div class="stat"><span class="muted">Team Leaders</span><strong id="countLeaders">0</strong></div>
+      <div class="stat"><span class="muted">Salespeople</span><strong id="countSalespeople">0</strong></div>
+      <div class="stat"><span class="muted">Registered stalls</span><strong id="countStalls">0</strong></div>
+      <div class="stat"><span class="muted">Pending approvals</span><strong id="countPending">0</strong></div>
+    </div>
+    <section class="card">
+      <div class="toolbar"><div><h3>Team Leader invitations</h3><p class="muted">Only you can invite and approve Team Leaders.</p></div><button class="btn" id="inviteLeaderBtn" type="button">＋ Invite Team Leader</button></div>
+      <div class="grid">
+        <div class="field"><label for="leaderInviteEmail">Email address (optional)</label><input id="leaderInviteEmail" type="email" placeholder="Restrict link to this email if known"></div>
+      </div>
+      <p id="leaderInviteMsg" class="msg"></p>
+      <div id="leaderInviteLink"></div>
+    </section>
+    <section class="card"><div class="toolbar"><div><h3>Team Leaders</h3><p class="muted">Approve, reject, suspend and manage Team Leaders.</p></div><button class="btn secondary" id="refreshAdmin" type="button">Refresh</button></div><div id="leaderList"></div></section>
+    <section class="card"><h3>Salespeople</h3><p class="muted">View all salespeople and assign or reassign their reporting Team Leader. Original stall attribution remains unchanged.</p><div id="adminSalespeople"></div></section>
+    <section class="card"><h3>Stall registration attribution</h3><p class="muted">Original salesperson and Team Leader credit for each registered stall.</p><div class="table-wrap" id="adminStalls"></div></section>
+    <section class="card"><h3>Commission bank details</h3><p class="muted">Private payout details visible only to the Platform Admin and the account holder.</p><div class="table-wrap" id="adminPayouts"></div></section>
+  </section>
+
+  <section id="leaderPanel" class="hidden">
+    <div class="stats">
+      <div class="stat"><span class="muted">My salespeople</span><strong id="leaderCountSales">0</strong></div>
+      <div class="stat"><span class="muted">Pending approvals</span><strong id="leaderCountPending">0</strong></div>
+      <div class="stat"><span class="muted">My team's stalls</span><strong id="leaderCountStalls">0</strong></div>
+      <div class="stat"><span class="muted">Approved salespeople</span><strong id="leaderCountApproved">0</strong></div>
+    </div>
+    <section class="card">
+      <div class="toolbar"><div><h3>Invite a salesperson</h3><p class="muted">New applicants using your link will be assigned to your team automatically.</p></div><button class="btn" id="inviteSalesBtn" type="button">＋ Create salesperson invitation</button></div>
+      <div class="field"><label for="salesInviteEmail">Email address (optional)</label><input id="salesInviteEmail" type="email" placeholder="Restrict link to this email if known"></div>
+      <p id="salesInviteMsg" class="msg"></p><div id="salesInviteLink"></div>
+    </section>
+    <section class="card">
+      <h3>Register a stall directly under my team</h3>
+      <p class="muted">Use this when you personally bring a stall. It will be assigned to you as Team Leader, without a salesperson.</p>
+      <a class="btn" href="https://breakfastbox.github.io/food-stall-platform/apply.html?team_leader_registration=1">＋ Register a stall under my team</a>
+    </section>
+    <section class="card"><div class="toolbar"><div><h3>My salespeople</h3><p class="muted">Only people assigned to you appear here.</p></div><button class="btn secondary" id="refreshLeader" type="button">Refresh</button></div><div id="leaderSalespeople"></div></section>
+    <section class="card"><h3>My team's stall registrations</h3><div class="table-wrap" id="leaderStalls"></div></section>
+    <section class="card"><h3>My team's subscription payments</h3><div id="leaderPayments"></div></section>
+  </section>
+
+  <section id="salesPanel" class="hidden">
+    <section class="card">
+      <h3>My salesperson profile</h3><p id="salesProfile" class="muted"></p>
+      <div class="secure">Your personal registration link permanently identifies your salesperson account and assigned Team Leader. Share this link when registering a new stall.</div>
+      <div id="salesReferralLink" class="linkbox"></div>
+    </section>
+    <section class="card"><div class="toolbar"><div><h3>My registered stalls</h3><p class="muted">Stalls registered through your personal link.</p></div><button class="btn secondary" id="refreshSales" type="button">Refresh</button></div><div class="table-wrap" id="salesStalls"></div></section>
+    <section class="card"><h3>My stall applications</h3><div class="table-wrap" id="salesApplications"></div></section>
+    <section class="card"><h3>My stall subscription payments</h3><div id="salesPayments"></div></section>
+  </section>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db=window.supabase.createClient("https://anlgfcltudysjnsipsmd.supabase.co","sb_publishable_x6V-O5rj20gGsoJSlbTsBw_kVuICTBv");
+const $=id=>document.getElementById(id);
+const inviteToken=new URLSearchParams(location.search).get("invite")||"";
+let currentUser=null,account=null,isAdmin=false,leaders=[],members=[];
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function message(id,text,error=false){const el=$(id);if(el){el.textContent=text||"";el.classList.toggle("error",!!error);}}
+function statusPill(value){const v=String(value||"pending");return '<span class="pill '+(v==="approved"?"good":v==="rejected"||v==="suspended"?"warn":"")+'">'+esc(v.replaceAll("_"," "))+'</span>';}
+async function sessionToken(){const {data,error}=await db.auth.getSession();if(error||!data.session)throw new Error("Please sign in again.");return data.session.access_token;}
+async function invoke(name,body){const token=await sessionToken();const {data,error}=await db.functions.invoke(name,{body,headers:{Authorization:"Bearer "+token}});if(error||!data?.success)throw new Error(data?.error||error?.message||"Request failed.");return data;}
+function showWorkspace(){ $("authCard").classList.add("hidden");$("workspace").classList.remove("hidden");}
+function showAuth(){ $("workspace").classList.add("hidden");$("authCard").classList.remove("hidden");if(inviteToken){$("inviteSignup").classList.remove("hidden");$("loginArea").classList.add("hidden");}else{$("inviteSignup").classList.add("hidden");$("loginArea").classList.remove("hidden");}}
+async function finishInvite(token){const data=await invoke("complete-sales-team-registration",{invite_token:token,full_name:$("suName").value.trim(),mobile:$("suMobile").value.trim(),government_address:$("suAddress").value.trim(),working_area:$("suArea").value.trim(),qualification:$("suQualification").value.trim()});message("authMsg",data.message);await load();}
+$("signupForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("signupForm").querySelector("button");btn.disabled=true;message("authMsg","Creating your secure account…");try{if(!inviteToken)throw new Error("A valid invitation link is required.");const email=$("suEmail").value.trim().toLowerCase();const {data:{user:existingUser}}=await db.auth.getUser();if(existingUser&&existingUser.email?.toLowerCase()===email){await finishInvite(inviteToken);return;}const {data,error}=await db.auth.signUp({email,password:$("suPassword").value,options:{emailRedirectTo:location.origin+location.pathname+"?invite="+encodeURIComponent(inviteToken),data:{full_name:$("suName").value.trim(),sales_team_mobile:$("suMobile").value.trim(),sales_team_address:$("suAddress").value.trim(),sales_team_area:$("suArea").value.trim(),sales_team_qualification:$("suQualification").value.trim()}}});if(error)throw error;if(!data.session&&data.user&&(!data.user.identities||data.user.identities.length===0)){ $("inEmail").value=email;$("inviteSignup").classList.add("hidden");$("loginArea").classList.remove("hidden");message("authMsg","This email already has an account. Sign in below with its existing password to link it to Soma’s invitation. Your application details are kept on this page.");return;}if(!data.session){message("authMsg","Account created. Please confirm your email using the link sent to your inbox, then return using this invitation link and sign in.");$("inEmail").value=email;$("loginArea").classList.remove("hidden");$("inviteSignup").classList.add("hidden");return;}await finishInvite(inviteToken);}catch(err){message("authMsg",err.message,true);}finally{btn.disabled=false;}});
+$("showInviteLogin").addEventListener("click",()=>{$("inviteSignup").classList.add("hidden");$("loginArea").classList.remove("hidden");});
+$("signinForm").addEventListener("submit",async e=>{e.preventDefault();message("authMsg","Signing in…");const {error}=await db.auth.signInWithPassword({email:$("inEmail").value.trim(),password:$("inPassword").value});if(error){message("authMsg",error.message,true);return;}if(inviteToken&&$("suName").value.trim()&&$("suMobile").value.trim()&&$("suAddress").value.trim()&&$("suArea").value.trim()&&$("suQualification").value.trim()){try{await finishInvite(inviteToken);}catch(err){message("authMsg",err.message,true);}return;}await load();});
+function showPasswordReset(){ $("workspace").classList.add("hidden");$("authCard").classList.remove("hidden");$("inviteSignup").classList.add("hidden");$("loginArea").classList.add("hidden");$("resetPasswordArea").classList.remove("hidden");$("pageTitle").textContent="Reset your password";$("pageSubtitle").textContent="Create a new password for your Sales Partner account.";message("authMsg","");}
+$("resetPasswordForm").addEventListener("submit",async e=>{e.preventDefault();const password=$("newPassword").value;if(password.length<8){message("authMsg","Password must contain at least 8 characters.",true);return;}if(password!==$("confirmNewPassword").value){message("authMsg","The passwords do not match.",true);return;}const btn=$("resetPasswordForm").querySelector("button");btn.disabled=true;message("authMsg","Updating your password…");try{const {error}=await db.auth.updateUser({password});if(error)throw error;await db.auth.signOut();$("resetPasswordArea").classList.add("hidden");$("loginArea").classList.remove("hidden");$("inviteSignup").classList.add("hidden");$("inEmail").value="";$("inPassword").value="";message("authMsg","Password updated successfully. Now reopen your original Team Leader invitation link and sign in with your new password.");}catch(err){message("authMsg",err.message,true);}finally{btn.disabled=false;}});
+$("forgotPassword").addEventListener("click",async()=>{const email=$("inEmail").value.trim();if(!email){message("authMsg","Enter your email address first.",true);return;}const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+"?recovery=1"});message("authMsg",error?error.message:"Password reset link sent. Check your inbox.");});
+$("logout").addEventListener("click",async()=>{await db.auth.signOut();location.href="sales-team.html";});
+async function createInvite(role,email,leaderId,targetBox,msgBox){message(msgBox,"Creating secure invitation…");try{const data=await invoke("create-sales-team-invite",{intended_role:role,email:email||null,team_leader_user_id:leaderId||null});$(targetBox).innerHTML='<div class="linkbox"><code>'+esc(data.invite_url)+'</code><button class="btn secondary copy-link" type="button">Copy link</button></div><p class="note">This invitation expires in '+esc(data.expires_in_days)+' days and can be used once.</p>';$ (targetBox).querySelector(".copy-link").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(data.invite_url);message(msgBox,"Invitation link copied.");}catch{message(msgBox,"Copy failed. Select and copy the link above.",true);}});message(msgBox,"Invitation created.");}catch(err){message(msgBox,err.message,true);}}
+$("inviteLeaderBtn").addEventListener("click",()=>createInvite("team_leader",$("leaderInviteEmail").value.trim(),null,"leaderInviteLink","leaderInviteMsg"));
+$("inviteSalesBtn").addEventListener("click",()=>createInvite("salesperson",$("salesInviteEmail").value.trim(),null,"salesInviteLink","salesInviteMsg"));
+$("refreshAdmin").addEventListener("click",loadAdmin);
+$("refreshLeader").addEventListener("click",loadLeader);
+$("refreshSales").addEventListener("click",loadSales);
+
+async function load(){
+ if(passwordRecoveryMode){showPasswordReset();return;}
+ const {data:{user},error}=await db.auth.getUser();if(error||!user){showAuth();return;}currentUser=user;
+ const {data:adminProfile}=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();isAdmin=adminProfile?.role==="admin";
+ if(isAdmin){account=null;showWorkspace();$("pageTitle").textContent="Platform Admin · Sales Organisation";$("pageSubtitle").textContent="Manage Team Leaders, salespeople and stall attribution across the platform.";$("welcome").textContent="Welcome, Platform Admin";$("memberInfo").textContent="Full access to the sales organisation";$("adminPanel").classList.remove("hidden");$("leaderPanel").classList.add("hidden");$("salesPanel").classList.add("hidden");$("pendingCard").classList.add("hidden");$("notice").textContent="You control Team Leader approval and the complete sales hierarchy.";await loadAdmin();return;}
+ const {data:profile,error:profileError}=await db.from("sales_team_accounts").select("*").eq("user_id",user.id).maybeSingle();
+ if(profileError){showAuth();message("authMsg",profileError.message,true);return;}
+ if(!profile){
+   if(inviteToken){
+     const meta=user.user_metadata||{};
+     if(meta.sales_team_mobile&&meta.sales_team_address&&meta.sales_team_area&&meta.sales_team_qualification){
+       try{const completed=await invoke("complete-sales-team-registration",{invite_token:inviteToken,full_name:meta.full_name||user.email,mobile:meta.sales_team_mobile,government_address:meta.sales_team_address,working_area:meta.sales_team_area,qualification:meta.sales_team_qualification});message("authMsg",completed.message);return await load();}
+       catch(err){showAuth();$("inviteSignup").classList.remove("hidden");$("loginArea").classList.add("hidden");message("authMsg",err.message,true);return;}
+     }
+     showAuth();$("inviteSignup").classList.remove("hidden");$("loginArea").classList.add("hidden");message("authMsg","Complete the form below to finish your invitation.");return;
+   }
+   showAuth();message("authMsg","This account has no Sales Team invitation. Ask the Platform Admin or your Team Leader for a registration link.",true);return;
+ }
+ account=profile;showWorkspace();$("welcome").textContent="Welcome, "+profile.full_name;$("memberInfo").textContent=(profile.member_code||"ID pending")+" · "+profile.role.replace("_"," ")+" · "+profile.email;
+ $("adminPanel").classList.add("hidden");$("leaderPanel").classList.add("hidden");$("salesPanel").classList.add("hidden");
+ if(profile.approval_status!=="approved"||profile.application_status!=="approved"){
+   $("bankCard").classList.add("hidden");
+   $("pendingCard").classList.remove("hidden");$("pendingText").textContent=profile.application_status==="rejected"?"Your application was not approved. Please contact the Platform Admin.":profile.approval_status==="suspended"?"Your account is suspended. Please contact the Platform Admin.":profile.role==="team_leader"?"Your Team Leader application is awaiting Platform Admin approval.":"Your salesperson application is awaiting approval from your assigned Team Leader.";
+   $("notice").textContent="Account status: "+profile.approval_status+" · Application status: "+profile.application_status;return;
+ }
+ $("pendingCard").classList.add("hidden");
+ $("bankCard").classList.remove("hidden");
+ await loadBankDetails();
+ if(profile.role==="team_leader"){ $("pageTitle").textContent="Team Leader Dashboard";$("pageSubtitle").textContent="Manage your assigned salespeople and track your team's stall registrations.";$("leaderPanel").classList.remove("hidden");await loadLeader();}
+ else{$("pageTitle").textContent="Salesperson Dashboard";$("pageSubtitle").textContent="Register stalls using your personal referral link and track your registrations.";$("salesPanel").classList.remove("hidden");await loadSales();}
+}
+async function loadAdmin(){
+ const {data:adminIds}=await db.from("profiles").select("id").eq("role","admin");const exclude=(adminIds||[]).map(x=>x.id);
+ const {data,error}=await db.from("sales_team_accounts").select("*").order("created_at",{ascending:false});if(error){message("notice",error.message,true);return;}
+ members=(data||[]).filter(m=>!exclude.includes(m.user_id));leaders=members.filter(m=>m.role==="team_leader");const sales=members.filter(m=>m.role==="salesperson");
+ const {data:stalls,error:stallError}=await db.from("stalls").select("id,name,status,subscription_end,created_at,salesperson_user_id,team_leader_user_id").order("created_at",{ascending:false});
+ if(stallError)message("notice","Could not load stall attribution: "+stallError.message,true);
+ const {data:payouts,error:payoutError}=await db.from("sales_team_payout_details").select("user_id,account_holder_name,bank_name,account_number,ifsc_code,branch_name,submitted_at").order("submitted_at",{ascending:false});
+ $("countLeaders").textContent=leaders.length;$("countSalespeople").textContent=sales.length;$("countStalls").textContent=(stalls||[]).length;$("countPending").textContent=members.filter(m=>m.approval_status!=="approved"||m.application_status!=="approved").length;
+ renderLeaders();renderAdminSalespeople(sales);renderStalls("adminStalls",stalls||[],members,"admin");
+ const memberMap=new Map(members.map(m=>[m.user_id,m]));
+ $("adminPayouts").innerHTML=payoutError?'<p class="error">'+esc(payoutError.message)+'</p>':(payouts||[]).map(p=>{const m=memberMap.get(p.user_id);return '<article class="member"><div class="member-head"><div><h4>'+esc(m?.member_code||"Member")+' · '+esc(m?.full_name||"Unknown member")+'</h4><div class="note">'+esc(m?.email||"")+'</div></div></div><p><strong>Account holder:</strong> '+esc(p.account_holder_name)+'<br><strong>Bank:</strong> '+esc(p.bank_name)+'<br><strong>Account number:</strong> '+esc(p.account_number)+'<br><strong>IFSC:</strong> '+esc(p.ifsc_code)+'<br><strong>Branch:</strong> '+esc(p.branch_name||"—")+'</p></article>';}).join("")||'<p class="muted">No bank details have been submitted yet.</p>';
+}
+function renderLeaders(){
+ $("leaderList").innerHTML=leaders.map(m=>'<article class="member" data-id="'+esc(m.user_id)+'"><div class="member-head"><div><h4>'+esc(m.full_name)+' · '+esc(m.member_code||"ID pending")+'</h4><div class="note">'+esc(m.email)+' · '+esc(m.mobile)+'</div><div class="note">Area: '+esc(m.working_area||"Not supplied")+' · Qualification: '+esc(m.qualification||"Not supplied")+'</div></div><div>'+statusPill(m.application_status)+' '+statusPill(m.approval_status)+'</div></div><div class="review-grid"><div class="field"><label>Full name</label><input data-field="full_name" maxlength="120"></div><div class="field"><label>Mobile</label><input data-field="mobile" maxlength="20"></div><div class="field"><label>Government address</label><textarea data-field="government_address" maxlength="1000"></textarea></div><div class="field"><label>Working area</label><input data-field="working_area" maxlength="250"></div><div class="field"><label>Qualification</label><input data-field="qualification" maxlength="150"></div></div><div class="review-grid"><div class="field"><label>Application</label><select data-key="application_status"><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div><div class="field"><label>Portal access</label><select data-key="approval_status"><option value="pending">Pending</option><option value="approved">Approved</option><option value="suspended">Suspended</option></select></div><div class="field"><label>Address proof</label><select data-key="address_proof_status"><option value="not_verified">Not verified</option><option value="verified">Verified</option></select></div><div class="field"><label>Photo ID</label><select data-key="photo_id_status"><option value="not_verified">Not verified</option><option value="verified">Verified</option></select></div></div><button class="btn save-member" type="button">Save Team Leader review</button><span class="note result"></span></article>').join("")||'<p class="muted">No Team Leader applications yet. Use Invite Team Leader to begin.</p>';
+ $("leaderList").querySelectorAll(".member").forEach(card=>{
+  const m=leaders.find(x=>x.user_id===card.dataset.id);
+  card.querySelectorAll("select").forEach(s=>s.value=m[s.dataset.key]||"pending");
+  const fields=[...card.querySelectorAll("[data-field]")];
+  fields.forEach(el=>{el.value=m[el.dataset.field]||"";el.disabled=true;});
+  const save=card.querySelector(".save-member");save.disabled=true;
+  const edit=document.createElement("button");edit.type="button";edit.className="btn secondary";edit.textContent="Edit details";
+  edit.addEventListener("click",()=>{const editing=fields.some(el=>el.disabled);fields.forEach(el=>el.disabled=!editing);save.disabled=!editing;edit.textContent=editing?"Cancel edit":"Edit details";});
+  const access=document.createElement("button");access.type="button";access.className="btn "+(m.approval_status==="suspended"?"":"danger");access.textContent=m.approval_status==="suspended"?"Reactivate access":"Suspend access";
+  access.addEventListener("click",()=>toggleMemberAccess(m,card,true));
+  const actions=document.createElement("div");actions.className="toolbar";actions.style.marginTop="12px";save.parentNode.insertBefore(actions,save);actions.append(edit,access,save);
+  save.addEventListener("click",()=>saveMember(card,m,true));
+ });
+}
+function renderAdminSalespeople(sales){
+ const opts='<option value="">Unassigned</option>'+leaders.filter(l=>l.approval_status==="approved"&&l.application_status==="approved").map(l=>'<option value="'+esc(l.user_id)+'">'+esc(l.member_code+" · "+l.full_name)+'</option>').join("");
+ $("adminSalespeople").innerHTML=sales.map(m=>'<article class="member" data-id="'+esc(m.user_id)+'"><div class="member-head"><div><h4>'+esc(m.full_name)+' · '+esc(m.member_code||"ID pending")+'</h4><div class="note">'+esc(m.email)+' · '+esc(m.mobile)+' · '+esc(m.working_area||"")+'</div></div><div>'+statusPill(m.application_status)+' '+statusPill(m.approval_status)+'</div></div><div class="review-grid"><div class="field"><label>Full name</label><input data-field="full_name" maxlength="120"></div><div class="field"><label>Mobile</label><input data-field="mobile" maxlength="20"></div><div class="field"><label>Government address</label><textarea data-field="government_address" maxlength="1000"></textarea></div><div class="field"><label>Working area</label><input data-field="working_area" maxlength="250"></div><div class="field"><label>Qualification</label><input data-field="qualification" maxlength="150"></div></div><div class="review-grid"><div class="field"><label>Application</label><select data-key="application_status"><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div><div class="field"><label>Portal access</label><select data-key="approval_status"><option value="pending">Pending</option><option value="approved">Approved</option><option value="suspended">Suspended</option></select></div><div class="field"><label>Assigned Team Leader</label><select data-key="team_leader_user_id">'+opts+'</select></div><div class="field"><label>Address proof</label><select data-key="address_proof_status"><option value="not_verified">Not verified</option><option value="verified">Verified</option></select></div><div class="field"><label>Photo ID</label><select data-key="photo_id_status"><option value="not_verified">Not verified</option><option value="verified">Verified</option></select></div></div><button class="btn save-member" type="button">Save salesperson</button><span class="note result"></span></article>').join("")||'<p class="muted">No salesperson applications yet.</p>';
+ $("adminSalespeople").querySelectorAll(".member").forEach(card=>{
+  const m=sales.find(x=>x.user_id===card.dataset.id);
+  card.querySelectorAll("select").forEach(s=>s.value=m[s.dataset.key]||"");
+  const fields=[...card.querySelectorAll("[data-field]")];
+  fields.forEach(el=>{el.value=m[el.dataset.field]||"";el.disabled=true;});
+  const save=card.querySelector(".save-member");save.disabled=true;
+  const edit=document.createElement("button");edit.type="button";edit.className="btn secondary";edit.textContent="Edit details";
+  edit.addEventListener("click",()=>{const editing=fields.some(el=>el.disabled);fields.forEach(el=>el.disabled=!editing);save.disabled=!editing;edit.textContent=editing?"Cancel edit":"Edit details";});
+  const access=document.createElement("button");access.type="button";access.className="btn "+(m.approval_status==="suspended"?"":"danger");access.textContent=m.approval_status==="suspended"?"Reactivate access":"Suspend access";
+  access.addEventListener("click",()=>toggleMemberAccess(m,card,false));
+  const actions=document.createElement("div");actions.className="toolbar";actions.style.marginTop="12px";save.parentNode.insertBefore(actions,save);actions.append(edit,access,save);
+  save.addEventListener("click",()=>saveMember(card,m,false));
+ });
+}
+async function toggleMemberAccess(m,card,isLeader){
+ const suspend=m.approval_status!=="suspended";
+ const action=suspend?"Suspend":"Reactivate";
+ if(!confirm(action+" portal access for "+m.full_name+"?"+(suspend?(m.role==="team_leader"?" Their salespeople and stalls will be released to Admin until reassigned.":" Their stalls will remain under their Team Leader, with no salesperson assigned."):" Existing stalls will not be reassigned automatically.")))return;
+ const result=card.querySelector(".result");result.textContent=action+"ing access…";
+ try{
+  const {data,error}=await db.rpc("manage_sales_team_access",{target_user_id:m.user_id,suspend_access:suspend});
+  if(error)throw error;
+  result.textContent="Access "+(suspend?"suspended":"reactivated")+".";
+  if(isLeader)await loadLeader();else await loadAdmin();
+ }catch(err){result.textContent=err.message;result.classList.add("error");}
+}
+async function saveMember(card,m,isLeader){
+ const patch={};card.querySelectorAll("select").forEach(s=>patch[s.dataset.key]=s.value);card.querySelectorAll("[data-field]").forEach(el=>patch[el.dataset.field]=el.value.trim());
+ if(!isLeader&&(patch.team_leader_user_id||null)!==(m.team_leader_user_id||null)){patch.application_status="pending";patch.approval_status="pending";patch.approved_by_user_id=null;patch.approved_at=null;}
+ if(patch.application_status==="approved"&&patch.approval_status==="approved"){patch.approved_by_user_id=currentUser.id;patch.approved_at=new Date().toISOString();}
+ if(patch.application_status!=="approved"){patch.approved_by_user_id=null;patch.approved_at=null;}
+ if(!isLeader&&patch.team_leader_user_id==="")patch.team_leader_user_id=null;
+ patch.application_reviewed_at=new Date().toISOString();
+ const {error}=await db.from("sales_team_accounts").update(patch).eq("user_id",m.user_id);
+ card.querySelector(".result").textContent=error?error.message:"Saved successfully.";
+ if(error)card.querySelector(".result").classList.add("error");else await loadAdmin();
+}
+async function loadLeader(){
+ const {data:people,error}=await db.from("sales_team_accounts").select("*").eq("role","salesperson").eq("team_leader_user_id",currentUser.id).order("created_at",{ascending:false});
+ if(error){message("notice",error.message,true);return;}members=people||[];
+ const {data:stalls}=await db.from("stalls").select("id,name,status,subscription_end,created_at,salesperson_user_id,team_leader_user_id").eq("team_leader_user_id",currentUser.id).order("created_at",{ascending:false});
+ $("leaderCountSales").textContent=members.length;$("leaderCountPending").textContent=members.filter(m=>m.application_status==="pending"||m.approval_status==="pending").length;$("leaderCountApproved").textContent=members.filter(m=>m.application_status==="approved"&&m.approval_status==="approved").length;$("leaderCountStalls").textContent=(stalls||[]).length;
+ $("leaderSalespeople").innerHTML=members.map(m=>'<article class="member" data-id="'+esc(m.user_id)+'"><div class="member-head"><div><h4>'+esc(m.full_name)+' · '+esc(m.member_code||"ID pending")+'</h4><div class="note">'+esc(m.email)+' · '+esc(m.mobile)+'</div><div class="note">Address: '+esc(m.government_address||"")+'<br>Area: '+esc(m.working_area||"")+' · Qualification: '+esc(m.qualification||"")+'</div><div class="note">Address proof: '+esc(m.address_proof_status)+' · Photo ID: '+esc(m.photo_id_status)+'</div></div><div>'+statusPill(m.application_status)+' '+statusPill(m.approval_status)+'</div></div><div class="review-grid"><div class="field"><label>Full name</label><input data-field="full_name" maxlength="120"></div><div class="field"><label>Mobile</label><input data-field="mobile" maxlength="20"></div><div class="field"><label>Government address</label><textarea data-field="government_address" maxlength="1000"></textarea></div><div class="field"><label>Working area</label><input data-field="working_area" maxlength="250"></div><div class="field"><label>Qualification</label><input data-field="qualification" maxlength="150"></div></div><div class="review-grid"><div class="field"><label>Application</label><select data-key="application_status"><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div><div class="field"><label>Portal access</label><select data-key="approval_status"><option value="pending">Pending</option><option value="approved">Approved</option><option value="suspended">Suspended</option></select></div><div class="field"><label>Address proof</label><select data-key="address_proof_status"><option value="not_verified">Not verified</option><option value="verified">Verified</option></select></div><div class="field"><label>Photo ID</label><select data-key="photo_id_status"><option value="not_verified">Not verified</option><option value="verified">Verified</option></select></div></div><button class="btn save-member" type="button">Save salesperson review</button><span class="note result"></span></article>').join("")||'<p class="muted">No salespeople assigned yet. Create an invitation to recruit your first salesperson.</p>';
+ $("leaderSalespeople").querySelectorAll(".member").forEach(card=>{
+  const m=members.find(x=>x.user_id===card.dataset.id);
+  card.querySelectorAll("select").forEach(s=>s.value=m[s.dataset.key]||"pending");
+  card.querySelectorAll("[data-field]").forEach(el=>{el.value=m[el.dataset.field]||"";el.disabled=true;});
+  const save=card.querySelector(".save-member");
+  save.textContent="Save changes";save.disabled=true;
+  const edit=document.createElement("button");edit.type="button";edit.className="btn secondary";edit.textContent="Edit details";
+  edit.addEventListener("click",()=>{const fields=[...card.querySelectorAll("[data-field]")];const editing=fields.some(el=>el.disabled);fields.forEach(el=>el.disabled=!editing);save.disabled=!editing;edit.textContent=editing?"Cancel edit":"Edit details";});
+  const access=document.createElement("button");access.type="button";access.className="btn "+(m.approval_status==="suspended"?"":"danger");
+  access.textContent=m.approval_status==="suspended"?"Reactivate access":"Suspend access";
+  access.addEventListener("click",()=>toggleMemberAccess(m,card,true));
+  const actions=document.createElement("div");actions.className="toolbar";actions.style.marginTop="12px";save.parentNode.insertBefore(actions,save);actions.append(edit,access,save);
+  save.addEventListener("click",()=>saveLeaderMember(card,m));
+ });
+ renderStalls("leaderStalls",stalls||[],[...members,account],"leader");
+ await loadTeamPaymentRequests("leaderPayments",stalls||[]);
+}
+async function saveLeaderMember(card,m){
+ const patch={};card.querySelectorAll("select").forEach(s=>patch[s.dataset.key]=s.value);card.querySelectorAll("[data-field]").forEach(el=>patch[el.dataset.field]=el.value.trim());
+ if(patch.application_status==="approved"&&patch.approval_status==="approved"){patch.approved_by_user_id=currentUser.id;patch.approved_at=new Date().toISOString();}
+ else{patch.approved_by_user_id=null;patch.approved_at=null;}
+ patch.application_reviewed_at=new Date().toISOString();
+ const {error}=await db.from("sales_team_accounts").update(patch).eq("user_id",m.user_id);
+ card.querySelector(".result").textContent=error?error.message:"Saved successfully.";
+ if(error)card.querySelector(".result").classList.add("error");else await loadLeader();
+}
+async function loadTeamPaymentRequests(target, stalls){
+ const box=$(target);if(!box)return;box.innerHTML='<p class="muted">Loading payment updates…</p>';
+ const {data,error}=await db.from("subscription_payment_requests").select("id,converted_stall_id,amount,payment_method,transaction_reference,payer_name,paid_at,status,created_at").order("created_at",{ascending:false});
+ if(error){box.innerHTML='<p class="error">Unable to load payment updates: '+esc(error.message)+'</p>';return;}
+ const stallMap=new Map((stalls||[]).map(st=>[st.id,st.name]));
+ if(!data||!data.length){box.innerHTML='<p class="muted">No subscription payment submissions yet.</p>';return;}
+ box.innerHTML=data.map(r=>{const label=r.status==="pending"?"Awaiting Admin verification":r.status==="verified"?"Verified — activation processing":r.status==="recorded"?"Approved & active":"Rejected";return '<article class="member"><h4>'+esc(stallMap.get(r.converted_stall_id)||"Registered stall")+' · '+esc(label)+'</h4><p><strong>Amount:</strong> ₹'+Number(r.amount).toFixed(2)+' · <strong>Method:</strong> '+esc(r.payment_method==="upi"?"UPI":"Bank Transfer")+'</p><p><strong>Transaction reference:</strong> '+esc(r.transaction_reference)+'</p><p><strong>Payer:</strong> '+esc(r.payer_name||"Not provided")+' · <strong>Paid on:</strong> '+esc(r.paid_at||"—")+'</p></article>';}).join("");
+}
+async function loadSales(){
+ const leader={data:account.team_leader_user_id?{full_name:account.team_leader_name_snapshot,member_code:account.team_leader_member_code_snapshot}:null};
+ $("salesProfile").textContent="Salesperson ID: "+(account.member_code||"Pending")+" · Team Leader: "+(leader.data?.full_name||"Not assigned")+" ("+(leader.data?.member_code||"—")+")";
+ const url="https://breakfastbox.github.io/food-stall-platform/apply.html?referral="+encodeURIComponent(account.referral_code||"");
+ $("salesReferralLink").innerHTML='<code>'+esc(url)+'</code><a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">Open stall registration</a><button class="btn secondary" id="copyReferral" type="button">Copy registration link</button>';
+ $("copyReferral").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url);message("notice","Your stall registration link has been copied.");}catch{message("notice","Select and copy the registration link.",true);}});
+ const {data:stalls,error}=await db.from("stalls").select("id,name,status,subscription_end,created_at,salesperson_user_id,team_leader_user_id").eq("salesperson_user_id",currentUser.id).order("created_at",{ascending:false});
+ if(error)message("notice",error.message,true);renderStalls("salesStalls",stalls||[],[account,leader.data].filter(Boolean));
+ await loadTeamPaymentRequests("salesPayments",stalls||[]);
+ const {data:apps, error:appError}=await db.from("stall_applications").select("id,stall_name,status,selected_plan,created_at,converted_stall_id").eq("salesperson_user_id",currentUser.id).order("created_at",{ascending:false});
+ $("salesApplications").innerHTML=appError?'<p class="error">'+esc(appError.message)+'</p>':renderAppTable(apps||[]);
+}
+function renderStalls(target,stalls,people,mode="view"){
+ const map=new Map((people||[]).map(p=>[p.user_id,p]));
+ if(!stalls.length){$(target).innerHTML='<p class="muted">No stall registrations found.</p>';return;}
+ const activeLeaders=(people||[]).filter(p=>p.role==="team_leader"&&p.approval_status==="approved"&&p.application_status==="approved");
+ const activeSales=(people||[]).filter(p=>p.role==="salesperson"&&p.approval_status==="approved"&&p.application_status==="approved");
+ const options=(items,selected,placeholder)=>'<option value="">'+placeholder+'</option>'+items.map(p=>'<option value="'+esc(p.user_id)+'" '+(p.user_id===selected?'selected':'')+'>'+esc(p.member_code||"")+' · '+esc(p.full_name)+'</option>').join("");
+ $(target).innerHTML='<table><thead><tr><th>Stall</th><th>Status</th><th>Registered by</th><th>Team Leader</th>'+(mode!=="view"?'<th>Assign salesperson</th><th>Action</th>':'<th>Created</th>')+'</tr></thead><tbody>'+stalls.map(s=>{
+ const p=map.get(s.salesperson_user_id),l=map.get(s.team_leader_user_id)||(account?.team_leader_user_id===s.team_leader_user_id?{full_name:account.team_leader_name_snapshot,member_code:account.team_leader_member_code_snapshot}:null);
+ const leaderCell=mode==="admin"?'<select data-leader="'+esc(s.id)+'">'+options(activeLeaders,s.team_leader_user_id,"Unassigned — Admin")+'</select>':esc(l?.member_code||"—")+' '+esc(l?.full_name||"");
+ const salesCell=mode==="view"?esc(p?.member_code||"—")+' '+esc(p?.full_name||""):'<select data-sales="'+esc(s.id)+'">'+options(activeSales.filter(x=>x.team_leader_user_id===(mode==="leader"?currentUser.id:s.team_leader_user_id)),s.salesperson_user_id,"Keep under Team Leader")+'</select>';
+ return '<tr><td><strong>'+esc(s.name)+'</strong><div class="note">'+esc(s.id)+'</div></td><td>'+statusPill(s.status)+'</td><td>'+esc(p?.member_code||"—")+' '+esc(p?.full_name||"")+'</td><td>'+leaderCell+'</td>'+(mode!=="view"?'<td>'+salesCell+'</td><td><button class="btn secondary" data-save-stall="'+esc(s.id)+'">Save</button><div class="note" data-stall-result="'+esc(s.id)+'"></div></td>':'<td>'+esc(new Date(s.created_at).toLocaleDateString())+'</td>')+'</tr>';
+ }).join("")+'</tbody></table>';
+ if(mode!=="view"){
+  if(mode==="admin")$(target).querySelectorAll("[data-leader]").forEach(sel=>sel.addEventListener("change",()=>{const sales=$(target).querySelector('[data-sales="'+sel.dataset.leader+'"]');sales.innerHTML=options(activeSales.filter(x=>x.team_leader_user_id===sel.value),null,"Keep under Team Leader");}));
+  $(target).querySelectorAll("[data-save-stall]").forEach(btn=>btn.addEventListener("click",async()=>{
+   const id=btn.dataset.saveStall,leader=mode==="leader"?currentUser.id:$(target).querySelector('[data-leader="'+id+'"]').value||null,sales=$(target).querySelector('[data-sales="'+id+'"]').value||null,result=$(target).querySelector('[data-stall-result="'+id+'"]');
+   btn.disabled=true;result.textContent="Saving…";
+   const {error}=await db.rpc("reassign_stall_sales_team",{p_stall_id:id,p_team_leader_user_id:leader,p_salesperson_user_id:sales});
+   if(error){result.textContent=error.message;result.classList.add("error");btn.disabled=false;return;}
+   result.textContent="Saved.";if(mode==="admin")await loadAdmin();else await loadLeader();
+  }));
+ }
+}
+function renderAppTable(apps){if(!apps.length)return '<p class="muted">No stall applications yet.</p>';return '<table><thead><tr><th>Stall</th><th>Plan</th><th>Status</th><th>Submitted</th></tr></thead><tbody>'+apps.map(a=>'<tr><td>'+esc(a.stall_name)+'</td><td>'+esc(a.selected_plan||"—")+'</td><td>'+statusPill(a.status)+'</td><td>'+esc(new Date(a.created_at).toLocaleDateString())+'</td></tr>').join("")+'</tbody></table>';}
+async function loadBankDetails(){
+ const {data,error}=await db.from("sales_team_payout_details").select("account_holder_name,bank_name,account_number,ifsc_code,branch_name").eq("user_id",currentUser.id).maybeSingle();
+ if(error){message("bankMsg",error.message,true);return;}
+ if(data){$("bankHolder").value=data.account_holder_name||"";$("bankName").value=data.bank_name||"";$("bankNumber").value=data.account_number||"";$("bankIfsc").value=data.ifsc_code||"";$("bankBranch").value=data.branch_name||"";message("bankMsg","Bank details are saved. You can update them if required.");}
+}
+$("bankForm").addEventListener("submit",async e=>{
+ e.preventDefault();message("bankMsg","Saving bank details…");
+ const payload={user_id:currentUser.id,account_holder_name:$("bankHolder").value.trim(),bank_name:$("bankName").value.trim(),account_number:$("bankNumber").value.trim(),ifsc_code:$("bankIfsc").value.trim().toUpperCase(),branch_name:$("bankBranch").value.trim(),updated_at:new Date().toISOString()};
+ const {error}=await db.from("sales_team_payout_details").upsert(payload,{onConflict:"user_id"});
+ message("bankMsg",error?error.message:"Bank details saved securely.",!!error);
+});
+
+async function boot(){
+ const {data:{session}}=await db.auth.getSession();
+ if(session){await load();return;}
+ showAuth();
+ if(inviteToken){$("inviteSignup").classList.remove("hidden");$("loginArea").classList.add("hidden");}
+}
+const recoveryParams=new URLSearchParams(location.search);
+const passwordRecoveryMode=location.hash.includes("type=recovery")||recoveryParams.get("type")==="recovery"||recoveryParams.get("recovery")==="1";
+db.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"||passwordRecoveryMode){showPasswordReset();return;}if(session)setTimeout(()=>load(),0);});
+async function boot(){
+ const {data:{session}}=await db.auth.getSession();
+ if(passwordRecoveryMode){showPasswordReset();return;}
+ if(session){await load();return;}
+ showAuth();
+ if(inviteToken){$("inviteSignup").classList.remove("hidden");$("loginArea").classList.add("hidden");}
+}
+boot();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}</script></body></html>
