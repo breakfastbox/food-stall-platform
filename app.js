@@ -2534,10 +2534,8 @@ function toggleCustomOrderDate() {
 }
 
 async function quickSetOrderStatus(orderId, status) {
-  const select = document.getElementById("status-" + orderId);
-  if (!select) return;
-  select.value = status;
-  await updateOrderStatus(orderId);
+  if (!["pending", "accepted", "delivered", "cancelled"].includes(status)) return;
+  await updateOrderStatus(orderId, status);
 }
 
 let paymentConfirmationOrderId = null;
@@ -2612,13 +2610,18 @@ async function quickSetPaymentStatus(orderId, status) {
 
 const orderStatusUpdatesInProgress = new Set();
 
-async function updateOrderStatus(orderId) {
+async function updateOrderStatus(orderId, requestedStatus = null) {
   const select = document.getElementById("status-" + orderId);
   const message = document.getElementById("ordersMessage");
   const card = document.querySelector('[data-order-id="' + CSS.escape(orderId) + '"]');
-  if (!select || !message || orderStatusUpdatesInProgress.has(orderId)) return;
+  if (!message || orderStatusUpdatesInProgress.has(orderId)) return;
 
-  const newStatus = select.value;
+  const newStatus = requestedStatus || select?.value;
+  if (!["pending", "accepted", "delivered", "cancelled"].includes(newStatus)) {
+    message.textContent = "Please choose a valid order status and try again.";
+    return;
+  }
+  if (select) select.value = newStatus;
   const actionButtons = card ? [...card.querySelectorAll("button")] : [];
   orderStatusUpdatesInProgress.add(orderId);
   actionButtons.forEach(button => { button.disabled = true; });
