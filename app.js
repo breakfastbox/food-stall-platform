@@ -623,8 +623,8 @@ async function loginStallOwner() {
       console.warn("OneSignal user identification is pending:", pushError);
     }
 
-    // Token sequence resets only on a stall owner's first login on a later India date.
-    // Midnight and same-day logout/login do not reset the counter.
+    // Token sequence never resets automatically at midnight or on logout/login.
+    // Only an intentional Platform Admin reset may change the saved counter.
     if (["stall_owner", "staff"].includes(currentUserRole)) {
       const { error: tokenSessionError } = await supabaseClient.rpc(
         "start_stall_token_session",
