@@ -24,6 +24,12 @@ const client=window.supabase.createClient("https://anlgfcltudysjnsipsmd.supabase
 const applyParams=new URLSearchParams(location.search);
 const salesReferralCode=(applyParams.get("referral")||"").trim().toUpperCase();
 const teamLeaderRegistration=applyParams.get("team_leader_registration")==="1";
+const adminRegistration=applyParams.get("admin_registration")==="1";
+if(adminRegistration){
+  const notice=document.getElementById("salesReferralNotice");
+  notice.style.display="block";
+  notice.textContent="Platform Admin registration: this stall will be recorded as directly registered by the Platform Admin.";
+}
 if(teamLeaderRegistration){
   const notice=document.getElementById("salesReferralNotice");
   notice.style.display="block";
@@ -49,6 +55,6 @@ if(salesReferralCode){
   });
 }
 document.getElementById("applicationForm").addEventListener("submit",async e=>{e.preventDefault();const btn=document.getElementById("submitApplication"),msg=document.getElementById("applicationMessage");const selected_plan=document.querySelector('input[name="selected_plan"]:checked')?.value;if(!selected_plan){msg.textContent="Please select Trial or Active Paid Account.";return;}
-const body={stall_name:document.getElementById("stall_name").value.trim(),owner_name:document.getElementById("owner_name").value.trim(),email:document.getElementById("email").value.trim(),phone:document.getElementById("phone").value.trim(),address:document.getElementById("address").value.trim(),selected_plan,upi_payment_mode:"dynamic",salesperson_code:salesReferralCode,mode:teamLeaderRegistration?"team_leader_registration":undefined,website:document.getElementById("website").value};
+const body={stall_name:document.getElementById("stall_name").value.trim(),owner_name:document.getElementById("owner_name").value.trim(),email:document.getElementById("email").value.trim(),phone:document.getElementById("phone").value.trim(),address:document.getElementById("address").value.trim(),selected_plan,upi_payment_mode:"dynamic",salesperson_code:salesReferralCode,mode:adminRegistration?"admin_registration":teamLeaderRegistration?"team_leader_registration":undefined,website:document.getElementById("website").value};
 btn.disabled=true;msg.textContent="Submitting your registration request...";try{const {data,error}=await client.functions.invoke("submit-stall-application",{body});if(error)throw new Error(data?.error||error.message);if(selected_plan==="paid"){if(!data?.payment_token)throw new Error("Your paid stall was prepared, but the payment page could not be opened. Please contact the Platform Admin.");msg.textContent="Registration successful. Opening secure payment page...";window.location.href="payment.html?token="+encodeURIComponent(data.payment_token);return;}msg.textContent="Registration successful! Your 10-day free trial is active. Check your email for the secure account invitation and password setup link.";document.getElementById("applicationForm").reset();}catch(err){msg.textContent="Unable to submit: "+err.message;}finally{btn.disabled=false;}});
 </script></body></html>
