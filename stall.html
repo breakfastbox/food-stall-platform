@@ -557,9 +557,6 @@
 
 <script>
 (function(){
-  if("serviceWorker" in navigator){
-    window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("App offline support unavailable:",err)));
-  }
   let installPrompt=null;
   const buttons=[document.getElementById("installAppButton"),document.getElementById("installAppButtonDashboard")].filter(Boolean);
   const hint=document.getElementById("installAppHint");
