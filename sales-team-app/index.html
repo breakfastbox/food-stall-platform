@@ -51,11 +51,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
       </div>
       <div class="grid">
         <div class="field"><label for="suEmail">Email address</label><input id="suEmail" type="email" required maxlength="254"></div>
-        <div class="field"><label for="suPassword">Create password (minimum 8 characters)</label><input id="suPassword" type="password" minlength="8" required autocomplete="new-password"></div>
+        <div class="field"><p class="note">You will receive a password setup email only after your application is approved.</p></div>
       </div>
       <button class="btn" type="submit">Submit application</button>
     </form>
-    <p class="note">Already have an account? <button class="btn secondary" id="showInviteLogin" type="button">Sign in instead</button></p>
+    <p class="note">Your login access will be activated only after approval.</p>
   </div>
   <div id="loginArea">
     <h3>Sign in to your Sales Team account</h3>
@@ -183,8 +183,7 @@ async function invoke(name,body){const token=await sessionToken();const {data,er
 function showWorkspace(){ $("authCard").classList.add("hidden");$("workspace").classList.remove("hidden");}
 function showAuth(){ $("workspace").classList.add("hidden");$("authCard").classList.remove("hidden");if(inviteToken){$("inviteSignup").classList.remove("hidden");$("loginArea").classList.add("hidden");}else{$("inviteSignup").classList.add("hidden");$("loginArea").classList.remove("hidden");}}
 async function finishInvite(token){const data=await invoke("complete-sales-team-registration",{invite_token:token,full_name:$("suName").value.trim(),mobile:$("suMobile").value.trim(),government_address:$("suAddress").value.trim(),working_area:$("suArea").value.trim(),qualification:$("suQualification").value.trim()});message("authMsg",data.message);try{localStorage.removeItem("salesTeamPendingInvite");}catch(e){}await load();}
-$("signupForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("signupForm").querySelector("button");btn.disabled=true;message("authMsg","Creating your secure account…");try{if(!inviteToken)throw new Error("A valid invitation link is required.");const email=$("suEmail").value.trim().toLowerCase();const {data:{user:existingUser}}=await db.auth.getUser();if(existingUser&&existingUser.email?.toLowerCase()===email){await finishInvite(inviteToken);return;}const {data,error}=await db.auth.signUp({email,password:$("suPassword").value,options:{emailRedirectTo:location.origin+location.pathname+"?invite="+encodeURIComponent(inviteToken),data:{full_name:$("suName").value.trim(),sales_team_mobile:$("suMobile").value.trim(),sales_team_address:$("suAddress").value.trim(),sales_team_area:$("suArea").value.trim(),sales_team_qualification:$("suQualification").value.trim()}}});if(error)throw error;if(!data.session&&data.user&&(!data.user.identities||data.user.identities.length===0)){ $("inEmail").value=email;$("inviteSignup").classList.add("hidden");$("loginArea").classList.remove("hidden");message("authMsg","This email already has an account. Sign in below with its existing password to link it to Soma’s invitation. Your application details are kept on this page.");return;}if(!data.session){message("authMsg","Account created. Please confirm your email using the link sent to your inbox, then return using this invitation link and sign in.");$("inEmail").value=email;$("loginArea").classList.remove("hidden");$("inviteSignup").classList.add("hidden");return;}await finishInvite(inviteToken);}catch(err){message("authMsg",err.message,true);}finally{btn.disabled=false;}});
-$("showInviteLogin").addEventListener("click",()=>{$("inviteSignup").classList.add("hidden");$("loginArea").classList.remove("hidden");});
+$("signupForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("signupForm").querySelector('button[type="submit"]');btn.disabled=true;message("authMsg","Submitting your application…");try{if(!inviteToken)throw new Error("Open the app using the registration link sent by your inviter.");const {data,error}=await db.functions.invoke("complete-sales-team-registration",{body:{invite_token:inviteToken,email:$("suEmail").value.trim().toLowerCase(),full_name:$("suName").value.trim(),mobile:$("suMobile").value.trim(),government_address:$("suAddress").value.trim(),working_area:$("suArea").value.trim(),qualification:$("suQualification").value.trim()}});if(error||!data?.success)throw new Error(data?.error||error?.message||"Could not submit application.");try{localStorage.removeItem("salesTeamPendingInvite");}catch(e){}$("inviteSignup").classList.add("hidden");message("authMsg",data.message);}catch(err){message("authMsg",err.message,true);}finally{btn.disabled=false;}});
 $("signinForm").addEventListener("submit",async e=>{e.preventDefault();message("authMsg","Signing in…");const {error}=await db.auth.signInWithPassword({email:$("inEmail").value.trim(),password:$("inPassword").value});if(error){message("authMsg",error.message,true);return;}if(inviteToken&&$("suName").value.trim()&&$("suMobile").value.trim()&&$("suAddress").value.trim()&&$("suArea").value.trim()&&$("suQualification").value.trim()){try{await finishInvite(inviteToken);}catch(err){message("authMsg",err.message,true);}return;}await load();});
 function showPasswordReset(){ $("workspace").classList.add("hidden");$("authCard").classList.remove("hidden");$("inviteSignup").classList.add("hidden");$("loginArea").classList.add("hidden");$("resetPasswordArea").classList.remove("hidden");$("pageTitle").textContent="Reset your password";$("pageSubtitle").textContent="Create a new password for your Sales Partner account.";message("authMsg","");}
 $("resetPasswordForm").addEventListener("submit",async e=>{e.preventDefault();const password=$("newPassword").value;if(password.length<8){message("authMsg","Password must contain at least 8 characters.",true);return;}if(password!==$("confirmNewPassword").value){message("authMsg","The passwords do not match.",true);return;}const btn=$("resetPasswordForm").querySelector("button");btn.disabled=true;message("authMsg","Updating your password…");try{const {error}=await db.auth.updateUser({password});if(error)throw error;await db.auth.signOut();$("resetPasswordArea").classList.add("hidden");$("loginArea").classList.remove("hidden");$("inviteSignup").classList.add("hidden");$("inEmail").value="";$("inPassword").value="";message("authMsg","Password updated successfully. Now reopen your original Team Leader invitation link and sign in with your new password.");}catch(err){message("authMsg",err.message,true);}finally{btn.disabled=false;}});
@@ -292,9 +291,8 @@ async function saveMember(card,m,isLeader){
  if(patch.application_status!=="approved"){patch.approved_by_user_id=null;patch.approved_at=null;}
  if(!isLeader&&patch.team_leader_user_id==="")patch.team_leader_user_id=null;
  patch.application_reviewed_at=new Date().toISOString();
- const {error}=await db.from("sales_team_accounts").update(patch).eq("user_id",m.user_id);
- card.querySelector(".result").textContent=error?error.message:"Saved successfully.";
- if(error)card.querySelector(".result").classList.add("error");else await loadAdmin();
+ const result=card.querySelector(".result");result.textContent="Saving review…";
+ try{await invoke("review-sales-team-member",{target_user_id:m.user_id,patch});let note="Saved successfully.";if(patch.application_status==="approved"&&patch.approval_status==="approved"){const {error}=await db.auth.resetPasswordForEmail(m.email,{redirectTo:location.origin+location.pathname+"?recovery=1"});if(error)note+=" Login activated, but password email could not be sent: "+error.message;else note+=" Login activated. Password setup email sent to "+m.email+".";}result.textContent=note;await loadAdmin();}catch(err){result.textContent=err.message;result.classList.add("error");}
 }
 async function loadLeader(){
  const {data:people,error}=await db.from("sales_team_accounts").select("*").eq("role","salesperson").eq("team_leader_user_id",currentUser.id).order("created_at",{ascending:false});
@@ -321,12 +319,10 @@ async function loadLeader(){
 }
 async function saveLeaderMember(card,m){
  const patch={};card.querySelectorAll("select").forEach(s=>patch[s.dataset.key]=s.value);card.querySelectorAll("[data-field]").forEach(el=>patch[el.dataset.field]=el.value.trim());
- if(patch.application_status==="approved"&&patch.approval_status==="approved"){patch.approved_by_user_id=currentUser.id;patch.approved_at=new Date().toISOString();}
- else{patch.approved_by_user_id=null;patch.approved_at=null;}
+ if(patch.application_status==="approved"&&patch.approval_status==="approved"){patch.approved_by_user_id=currentUser.id;patch.approved_at=new Date().toISOString();}else{patch.approved_by_user_id=null;patch.approved_at=null;}
  patch.application_reviewed_at=new Date().toISOString();
- const {error}=await db.from("sales_team_accounts").update(patch).eq("user_id",m.user_id);
- card.querySelector(".result").textContent=error?error.message:"Saved successfully.";
- if(error)card.querySelector(".result").classList.add("error");else await loadLeader();
+ const result=card.querySelector(".result");result.textContent="Saving review…";
+ try{await invoke("review-sales-team-member",{target_user_id:m.user_id,patch});let note="Saved successfully.";if(patch.application_status==="approved"&&patch.approval_status==="approved"){const {error}=await db.auth.resetPasswordForEmail(m.email,{redirectTo:location.origin+location.pathname+"?recovery=1"});if(error)note+=" Login activated, but password email could not be sent: "+error.message;else note+=" Login activated. Password setup email sent to "+m.email+".";}result.textContent=note;await loadLeader();}catch(err){result.textContent=err.message;result.classList.add("error");}
 }
 async function loadTeamPaymentRequests(target, stalls){
  const box=$(target);if(!box)return;box.innerHTML='<p class="muted">Loading payment updates…</p>';
