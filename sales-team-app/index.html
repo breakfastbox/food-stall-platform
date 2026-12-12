@@ -14,7 +14,7 @@
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.stat{background:#fff;border:1px solid var(--line);border-radius:13px;padding:16px}.stat strong{display:block;font-size:25px;margin-top:4px}
 .field{margin:0 0 13px}.field label{display:block;font-size:13px;font-weight:650;margin-bottom:5px;color:#34465a}.field input,.field textarea,.field select{width:100%;border:1px solid #cbd6e2;border-radius:9px;padding:11px 12px;font:inherit;background:#fff;color:var(--ink)}.field textarea{min-height:82px;resize:vertical}
 .btn{border:0;border-radius:9px;background:var(--blue);color:white;font:inherit;font-weight:650;padding:11px 16px;cursor:pointer}.btn.secondary{background:#eaf0f6;color:#223a53}.btn.danger{background:#a33b3b}.btn:disabled{opacity:.55;cursor:wait}
-.hidden{display:none!important}.msg{margin:12px 0 0;color:var(--blue);font-weight:600;overflow-wrap:anywhere}.error{color:var(--red)}.pill{display:inline-block;padding:4px 9px;border-radius:30px;background:#edf3f8;color:#36536e;font-size:12px;font-weight:700;text-transform:capitalize}.pill.good{background:#e9f5ee;color:#176b50}.pill.warn{background:#fff4df;color:#80551b}
+.install-ready{box-shadow:0 8px 26px #17304b12}.hidden{display:none!important}.msg{margin:12px 0 0;color:var(--blue);font-weight:600;overflow-wrap:anywhere}.error{color:var(--red)}.pill{display:inline-block;padding:4px 9px;border-radius:30px;background:#edf3f8;color:#36536e;font-size:12px;font-weight:700;text-transform:capitalize}.pill.good{background:#e9f5ee;color:#176b50}.pill.warn{background:#fff4df;color:#80551b}
 .member{border:1px solid var(--line);border-radius:12px;padding:15px;margin:12px 0}.member-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.member h4{margin:0}.review-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.review-grid .field{margin-bottom:4px}.review-grid select{padding:9px}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.secure{border-left:3px solid #7ca58f;padding:10px 14px;background:#f2f8f4;color:#345846;font-size:13px;margin:14px 0}
 .linkbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#f5f8fb;border:1px solid var(--line);padding:10px;border-radius:10px;margin:10px 0}.linkbox code{overflow-wrap:anywhere;flex:1;min-width:180px}
@@ -26,6 +26,14 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <header class="top"><div><div class="brand">Food Stall Platform</div><h1>Sales Team App</h1></div><div class="brand">Admin · Team Leader · Salesperson</div></header>
 <main class="wrap">
 <section class="intro"><h2 id="pageTitle">Sales Partner Portal</h2><p class="muted" id="pageSubtitle">A secure, three-level sales organisation for Food Stall Platform.</p></section>
+
+<section id="installCard" class="card" style="border:2px solid #1e5b91;background:#f7fbff">
+  <div class="toolbar">
+    <div><h3>Download Sales Team App</h3><p class="muted">Install a separate Sales Team icon on your phone. It will stay separate from the Food Stall app.</p></div>
+    <button class="btn" id="installAppBtn" type="button">↓ Install Sales Team App</button>
+  </div>
+  <p id="installAppMsg" class="msg" role="status">Tap Install Sales Team App to add it to your home screen.</p>
+</section>
 
 <section id="authCard" class="card">
   <div id="inviteSignup" class="hidden">
@@ -394,4 +402,28 @@ async function boot(){
 }
 boot();
 </script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}</script></body></html>
+<script>
+let deferredSalesInstall=null;
+const salesInstallBtn=document.getElementById("installAppBtn");
+const salesInstallMsg=document.getElementById("installAppMsg");
+function salesAppIsStandalone(){return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;}
+function updateSalesInstallState(){
+ if(salesAppIsStandalone()){salesInstallBtn.textContent="Sales Team App Installed";salesInstallBtn.disabled=true;salesInstallMsg.textContent="The Sales Team App is already installed on this device.";return;}
+ if(deferredSalesInstall){salesInstallBtn.disabled=false;salesInstallBtn.textContent="↓ Install Sales Team App";salesInstallMsg.textContent="Tap the button to install the separate Sales Team App.";return;}
+ salesInstallBtn.disabled=false;salesInstallBtn.textContent="↓ Install Sales Team App";
+}
+window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();deferredSalesInstall=event;updateSalesInstallState();});
+window.addEventListener("appinstalled",()=>{deferredSalesInstall=null;updateSalesInstallState();salesInstallMsg.textContent="Sales Team App installed successfully. Find its icon on your home screen.";});
+salesInstallBtn.addEventListener("click",async()=>{
+ if(salesAppIsStandalone()){updateSalesInstallState();return;}
+ if(!deferredSalesInstall){salesInstallMsg.textContent="The browser has not offered the install prompt yet. Please refresh this page once. If it still says this, check whether Sales Team is already installed.";return;}
+ deferredSalesInstall.prompt();
+ const choice=await deferredSalesInstall.userChoice;
+ deferredSalesInstall=null;
+ if(choice&&choice.outcome==="accepted"){salesInstallMsg.textContent="Installation accepted. Follow your phone's confirmation if one appears.";}
+ else{salesInstallMsg.textContent="Installation was not completed. You can tap Install Sales Team App again when ready.";}
+ updateSalesInstallState();
+});
+updateSalesInstallState();
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}
+</script></body></html>
