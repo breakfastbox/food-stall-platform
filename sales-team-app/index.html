@@ -292,7 +292,7 @@ async function saveMember(card,m,isLeader){
  if(!isLeader&&patch.team_leader_user_id==="")patch.team_leader_user_id=null;
  patch.application_reviewed_at=new Date().toISOString();
  const result=card.querySelector(".result");result.textContent="Saving review…";
- try{await invoke("review-sales-team-member",{target_user_id:m.user_id,patch});let note="Saved successfully.";if(patch.application_status==="approved"&&patch.approval_status==="approved"){const {error}=await db.auth.resetPasswordForEmail(m.email,{redirectTo:location.origin+location.pathname+"?recovery=1"});if(error)note+=" Login activated, but password email could not be sent: "+error.message;else note+=" Login activated. Password setup email sent to "+m.email+".";}result.textContent=note;await loadAdmin();}catch(err){result.textContent=err.message;result.classList.add("error");}
+ try{const reviewed=await invoke("review-sales-team-member",{target_user_id:m.user_id,patch});let note="Saved successfully.";if(reviewed.login_activated){const {error}=await db.auth.resetPasswordForEmail(m.email,{redirectTo:location.origin+location.pathname+"?recovery=1"});if(error)note+=" Login activated, but password email could not be sent: "+error.message;else note+=" Login activated. Password setup email sent to "+m.email+".";}result.textContent=note;await loadAdmin();}catch(err){result.textContent=err.message;result.classList.add("error");}
 }
 async function loadLeader(){
  const {data:people,error}=await db.from("sales_team_accounts").select("*").eq("role","salesperson").eq("team_leader_user_id",currentUser.id).order("created_at",{ascending:false});
@@ -322,7 +322,7 @@ async function saveLeaderMember(card,m){
  if(patch.application_status==="approved"&&patch.approval_status==="approved"){patch.approved_by_user_id=currentUser.id;patch.approved_at=new Date().toISOString();}else{patch.approved_by_user_id=null;patch.approved_at=null;}
  patch.application_reviewed_at=new Date().toISOString();
  const result=card.querySelector(".result");result.textContent="Saving review…";
- try{await invoke("review-sales-team-member",{target_user_id:m.user_id,patch});let note="Saved successfully.";if(patch.application_status==="approved"&&patch.approval_status==="approved"){const {error}=await db.auth.resetPasswordForEmail(m.email,{redirectTo:location.origin+location.pathname+"?recovery=1"});if(error)note+=" Login activated, but password email could not be sent: "+error.message;else note+=" Login activated. Password setup email sent to "+m.email+".";}result.textContent=note;await loadLeader();}catch(err){result.textContent=err.message;result.classList.add("error");}
+ try{const reviewed=await invoke("review-sales-team-member",{target_user_id:m.user_id,patch});let note="Saved successfully.";if(reviewed.login_activated){const {error}=await db.auth.resetPasswordForEmail(m.email,{redirectTo:location.origin+location.pathname+"?recovery=1"});if(error)note+=" Login activated, but password email could not be sent: "+error.message;else note+=" Login activated. Password setup email sent to "+m.email+".";}result.textContent=note;await loadLeader();}catch(err){result.textContent=err.message;result.classList.add("error");}
 }
 async function loadTeamPaymentRequests(target, stalls){
  const box=$(target);if(!box)return;box.innerHTML='<p class="muted">Loading payment updates…</p>';
