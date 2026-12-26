@@ -337,20 +337,34 @@ function showNewOrderNotification(order) {
 function playNewOrderSound() {
   if (!orderSoundAlertsEnabled || !orderAlertAudioContext) return;
 
+  // A longer two-burst electronic ring is more noticeable than a short beep.
+  // It runs only while the Order Management page is open and audio is unlocked.
   const now = orderAlertAudioContext.currentTime;
-  [1046, 784, 1046].forEach((frequency, index) => {
-    const start = now + index * 0.19;
+  const pattern = [
+    { frequency: 880, offset: 0, duration: 0.34 },
+    { frequency: 1175, offset: 0.39, duration: 0.34 },
+    { frequency: 880, offset: 0.78, duration: 0.34 },
+    { frequency: 1175, offset: 1.17, duration: 0.34 },
+    { frequency: 880, offset: 2.05, duration: 0.34 },
+    { frequency: 1175, offset: 2.44, duration: 0.34 },
+    { frequency: 880, offset: 2.83, duration: 0.34 },
+    { frequency: 1175, offset: 3.22, duration: 0.34 }
+  ];
+
+  pattern.forEach(({ frequency, offset, duration }) => {
+    const start = now + offset;
     const oscillator = orderAlertAudioContext.createOscillator();
     const gain = orderAlertAudioContext.createGain();
-    oscillator.type = "square";
+    oscillator.type = "sawtooth";
     oscillator.frequency.setValueAtTime(frequency, start);
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(0.85, start + 0.025);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
+    gain.gain.exponentialRampToValueAtTime(0.42, start + 0.035);
+    gain.gain.setValueAtTime(0.42, start + duration - 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
     oscillator.connect(gain);
     gain.connect(orderAlertAudioContext.destination);
     oscillator.start(start);
-    oscillator.stop(start + 0.17);
+    oscillator.stop(start + duration + 0.01);
   });
 }
 
@@ -387,7 +401,7 @@ function runOrderAlertCycle() {
 function startOrderAlertLoop() {
   if (pendingOrderAlerts.size === 0 || orderAlertRepeatTimer) return;
   runOrderAlertCycle();
-  orderAlertRepeatTimer = window.setInterval(runOrderAlertCycle, 9000);
+  orderAlertRepeatTimer = window.setInterval(runOrderAlertCycle, 6500);
 }
 
 function stopPendingOrderAlert(orderId) {
