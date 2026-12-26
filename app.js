@@ -20,6 +20,7 @@ let orderAlertCursor = 0;
 let orderBrowserNotificationsEnabled =
   "Notification" in window &&
   Notification.permission === "granted";
+let stallPushIdentityLinkedForUser = null;
 
 function normalizeOrderStatus(status) {
   const value = String(status || "pending").toLowerCase();
@@ -242,8 +243,16 @@ async function startGlobalStallOrderWatcher() {
   if (globalStallOrderWatchTimer) return;
 
   try {
-    const { profile, stall } = await getCurrentStallContext();
+    const context = await getCurrentStallContext();
+    const { profile, stall } = context;
     if (!["stall_owner", "staff"].includes(profile.role)) return;
+    // Re-link the restored Supabase session to its OneSignal External ID on
+    // every owner-page launch, not only after a fresh password login.
+    try {
+      await identifyStallPushUser(context);
+    } catch (pushError) {
+      console.warn("OneSignal identity restore is pending:", pushError);
+    }
     globalStallOrderWatchId = stall.id;
     // Dashboard/Stock/Reports need their own visible user-gesture control:
     // browsers block audio playback when a page tries to unlock sound automatically.
@@ -520,12 +529,24 @@ async function runOneSignalTask(task) {
   });
 }
 
-async function identifyStallPushUser() {
-  if (!["stall_owner", "staff", "admin"].includes(currentUserRole)) return;
-  const { data: { user }, error } = await supabaseClient.auth.getUser();
-  if (error || !user) throw new Error("Could not identify your notification account.");
-  await runOneSignalTask(async (OneSignal) => OneSignal.login(user.id));
-  try { await refreshStallPushControls(); } catch (error) { console.warn("Could not read notification preference:", error); }
+async function identifyStallPushUser(context = null) {
+  // Always resolve the signed-in profile first. A restored session may not have
+  // populated currentUserRole yet, so do not silently skip OneSignal.login().
+  const resolved = context || await getCurrentStallContext();
+  const { user, profile } = resolved;
+  if (!user || !profile || !["stall_owner", "staff"].includes(profile.role)) return false;
+  if (stallPushIdentityLinkedForUser === user.id) return true;
+
+  await runOneSignalTask(async (OneSignal) => {
+    await OneSignal.login(user.id);
+  });
+  stallPushIdentityLinkedForUser = user.id;
+  try {
+    await refreshStallPushControls();
+  } catch (error) {
+    console.warn("Could not read notification preference:", error);
+  }
+  return true;
 }
 
 async function refreshStallPushControls() {
@@ -2236,7 +2257,14 @@ async function loadOrders(options = {}) {
 
   try {
     // Always load orders for the stall assigned to the signed-in account.
-    const assignedStall = (await getCurrentStallContext()).stall;
+    const assignedContext = await getCurrentStallContext();
+    const assignedStall = assignedContext.stall;
+    // orders.html can be opened directly, so link the owner identity here too.
+    try {
+      await identifyStallPushUser(assignedContext);
+    } catch (pushError) {
+      console.warn("Order-page OneSignal identity restore is pending:", pushError);
+    }
     const lowStockDiagnostic = document.getElementById("lowStockDiagnostic");
     if (lowStockDiagnostic) lowStockDiagnostic.textContent = "Order page connected to stall " + assignedStall.name + "; loading orders…";
     // Stock warnings are secondary; never hold the live order queue while stock is queried.
